@@ -1,6 +1,6 @@
 # Mexi – A végtelen mélység
 
-Magyar nyelvű, eredeti, felülnézetes fantasy dungeon crawler, PC-re és mobilra. A Mexi-fotókból inspirált egyedi illusztrációkkal, 6 különböző harci formával, végtelen összekötött pályákkal, 5 környezettel, 6 típusú ellenféllel, szintenkénti zsákmánnyal, küldetésekkel és közös ranglistával.
+Magyar nyelvű, eredeti, felülnézetes fantasy dungeon crawler, PC-re és mobilra. A Mexi-fotókból inspirált egyedi illusztrációkkal, 6 különböző harci formával, végtelen összekötött pályákkal, 5 környezettel, 6 animált ellenfélarchetípussal és világonként változó variánsokkal, szintenkénti és szörnyekből eső zsákmánnyal, küldetésekkel és közös ranglistával.
 
 ## Indítás
 
@@ -21,6 +21,13 @@ A fiókok és az előrehaladás a `data/accounts.json` állományban tárolódna
 A tesztfiókok és a jelszavak nem kerülnek a repóba. A lokális `data/` mappa nincs verziókezelve.
 
 ## Irányítás
-- WASD/nyilak: mozgás; bal egér/J: kardcsapás; Q: egyedi forma-képesség; E: körkörös csapás; Space: kitérés; R: gyógyítás.
+- WASD/nyilak: mozgás; bal egér/J: kardcsapás; Q: egyedi forma-képesség; E/F: két cserélhető aktív varázslat; Space: kitérés; R: gyógyítás.
 - Mobilon joystick és képességgombok.
-- A szint az összes szörny legyőzése és a zöld portálba lépés után mentődik. A halál az első szintre állít vissza, de a rekord, felszerelés és az érmék megmaradnak.
+- A szint az összes szörny legyőzése, az esetleges rúnák begyűjtése és a zöld portálba lépés után mentődik. A halál a tízes szintblokk elején lévő vásárhoz állít vissza, de a rekord, felszerelés és az érmék megmaradnak.
+
+## Reneszánsz bővítés
+- Négypaneles, képregényes bevezető; a történet újranézhető.
+- Vásár a kezdéskor és minden tíz teljesített kazamataszint után: kereskedők, könyvárus, kovácsolás, eladás, pihenés, skinváltás.
+- 9 aktív varázslat, 6 passzív könyv, egymástól független felszerelés- és spell-slotok.
+- Hat Mexi-forma külön álló, futó és támadó képkockákkal; 6 szörny saját pózokkal.
+- 5 környezet, amelyek tíz szintenként változnak és újra ciklusba lépnek. Elágazó pályák, csapdák, rúnafeladatok, bossok.
