@@ -1,0 +1,61 @@
+:root{--bg:#100e10;--panel:#201b1a;--border:#524238;--teal:#e2bf8d;--muted:#bcada0}
+#hub{background:radial-gradient(ellipse at top,#352728,#100e10 72%)}
+#nav button.active,.market-tabs button.active,.forge .lit{background:linear-gradient(#733327,#421c18);color:#ffe0a9;border-color:#bc8d53;opacity:1}
+#game{background:#09080a}
+#world{cursor:crosshair;touch-action:none}
+.player-hud,.floor-hud,.hud-right canvas,#bagKey,.forge,.actions{background:linear-gradient(145deg,#241e1cee,#0f0d10ee);border:1px solid #977749;border-radius:4px;box-shadow:inset 0 0 0 3px #151113,inset 0 0 0 4px #655038,0 6px 24px #000b}
+#bagKey{position:absolute;right:18px;top:143px;color:#ffe2ae;padding:10px 16px;z-index:6}
+.bar.mana{height:13px;background:#0e1429;margin:3px 0}
+#manaBar{background:linear-gradient(#3267a9,#19346e);height:100%}
+#manaText{font-size:10px}
+.actions{padding:9px;gap:6px}
+.hint{background:#080608cf;padding:5px 12px;color:#d9c3aa}
+.skill{border:2px solid #87684a;border-radius:4px;padding:0}
+.art,.skill b .art{display:block;width:100%;height:100%;background-image:url(icons.webp);background-size:400% 400%;background-repeat:no-repeat;pointer-events:none}
+.item-icon .art{width:50px;height:50px;margin:auto;border:1px solid #886843;border-radius:4px}
+.skill b,.skill b .art{position:absolute;inset:0;z-index:0}
+.skill span{position:absolute;bottom:0;left:0;padding:2px 6px;color:#fff4d8;background:#100b08db;font-weight:bold}
+.skill em{z-index:4;font:bold 20px Georgia;color:white;text-shadow:1px 2px 3px #000}
+.emptyMana b{filter:grayscale(1) brightness(.5)}
+.forge{width:min(870px,100%);max-height:92dvh;overflow:auto;color:#e8d5b6;padding:18px;overscroll-behavior:contain}
+.forge header,.filters,.worn,.magicRow{display:flex;align-items:center;gap:8px}
+.forge header{border-bottom:1px solid #594735;padding-bottom:12px}
+.forge button,.forge select{background:#211b19;color:#ebd5b0;border:1px solid #73573b;border-radius:3px;padding:10px}
+.forge button:hover{border-color:#f6cb84}
+.forge #shut,.filters small{margin-left:auto}
+.forgeBody{display:grid;grid-template-columns:32% 1fr;gap:20px;padding-top:16px}
+.forge aside{text-align:center;background:radial-gradient(ellipse at 50% 30%,#64442f66,transparent 70%);border-right:1px solid #594735;padding:8px}
+.forge aside img{width:90%;max-width:230px;filter:drop-shadow(0 10px 9px black)}
+.forge h2,.forge h3{margin:8px 0;color:#ffdfa4;font-family:Georgia,serif}
+.forge p{font-size:13px;color:#cbbfab;margin:6px 0 12px}
+.worn{justify-content:center}
+.pockets{display:grid;grid-template-columns:repeat(auto-fill,minmax(57px,1fr));gap:5px;margin:12px 0;max-height:29dvh;overflow:auto}
+.forge .pocket{position:relative;aspect-ratio:1;padding:2px;background:#140f10;border:1px solid var(--metal);min-width:0}
+.worn .pocket{width:28%}
+.pocket small{position:absolute;bottom:0;right:0;color:var(--metal);background:#100c0ce8;padding:1px 5px}
+.forge .picked{box-shadow:inset 0 0 0 2px #fff3ae}
+.detail,.magicRow{padding:13px;border:1px solid #65513c;background:#110e11b8;margin:6px 0}
+.detail{display:flex;gap:14px;border-top:2px solid var(--metal)}
+.detail h3,.detail small{color:var(--metal)}
+.detail .art{width:72px;height:72px;flex:none}
+.magicRow .art{width:47px;height:47px;flex:none}
+.magicRow div{flex:1}
+.magicRow p{margin:2px 0}
+#gameOverlay{background:#090609ab}
+@media(pointer:coarse),(max-width:760px){
+ .actions{background:none;border:none;box-shadow:none;padding:0}
+ #bagKey{top:auto;bottom:155px;right:12px;padding:9px 13px}
+ .skill{border-radius:50%}
+ .forge{padding:12px;max-height:95dvh}
+ .forgeBody{display:block;padding-top:6px}
+ .forge aside{display:flex;align-items:center;gap:6px;border:none;padding:0 0 6px}
+ .forge aside img{width:54px}.forge aside h2,.forge aside p:last-child{display:none}
+ .forge aside p{font-size:11px;margin:0}.worn{margin-left:auto;gap:2px}.worn .pocket{width:36px}
+ .worn small{font-size:9px}.filters{flex-wrap:wrap}
+ .forge button,.forge select{font-size:12px;padding:8px}
+ .forge .pocket{padding:2px}.pockets{grid-template-columns:repeat(auto-fill,minmax(44px,1fr));max-height:24dvh}
+ .detail,.magicRow{padding:8px;gap:6px}.detail .art,.magicRow .art{width:40px;height:40px}
+ .forge h3{font-size:16px}.forge header{gap:4px}.overlay{padding:6px}
+}
+@media(max-height:500px){#bagKey{top:12px;bottom:auto;right:155px}.forgeBody{display:block}.forge aside{display:none}}
+#manaText{line-height:13px}.forge .magicRow .lit{opacity:1}body.touch .skill em{font-size:16px}

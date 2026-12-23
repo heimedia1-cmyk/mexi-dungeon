@@ -21,7 +21,7 @@ A fiókok és az előrehaladás a `data/accounts.json` állományban tárolódna
 A tesztfiókok és a jelszavak nem kerülnek a repóba. A lokális `data/` mappa nincs verziókezelve.
 
 ## Irányítás
-- WASD/nyilak: mozgás; bal egér/J: kardcsapás; Q: egyedi forma-képesség; E/F: két cserélhető aktív varázslat; Space: kitérés; R: gyógyítás.
+- WASD/nyilak: mozgás; bal kattintás: útvonal vagy ellenfél követése és támadás; Shift+kattintás/J: kardcsapás; jobb kattintás: első varázslat; I: felszerelés; K: mágia; Q: egyedi forma-képesség; E/F: két cserélhető aktív varázslat; Space: kitérés; R: gyógyítás.
 - Mobilon joystick és képességgombok.
 - A szint az összes szörny legyőzése, az esetleges rúnák begyűjtése és a zöld portálba lépés után mentődik. A halál a tízes szintblokk elején lévő vásárhoz állít vissza, de a rekord, felszerelés és az érmék megmaradnak.
 

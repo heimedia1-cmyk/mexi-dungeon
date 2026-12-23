@@ -32,3 +32,18 @@ export const PASSIVES=[
 ];
 export function atMarket(p){return p.floor===1||(p.floor-1)%10===0}
 export function biomeFor(floor){return BIOMES[Math.floor((floor-1)/10)%BIOMES.length]}
+
+export function bonus(item){
+ if(!item?.rarity)return null
+ const [key,name]=[['crit','Kritikus esély'],['leech','Élet ölésenként'],['mana','Mana másodpercenként'],['resist','Sebzéscsökkentés']][parseInt(item.id.slice(-2),16)%4||0]
+ const value=item.rarity*(key==='crit'?3:key==='resist'?2:1)
+ return {key,value,text:'+'+value+(['crit','resist'].includes(key)?'% ':' ')+name}
+}
+export function equipmentEffects(profile){
+ const result={crit:0,leech:0,mana:0,resist:0}
+ for(const id of Object.values(profile.equipped)){
+  const effect=bonus(profile.inventory.find(i=>i.id===id))
+  if(effect)result[effect.key]+=effect.value
+ }
+ return result
+}
