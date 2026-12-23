@@ -63,33 +63,68 @@ export function steer(g,x,y,dt){
  return [x,y]
 }
 export function masonry(g){
- const c=g.mapCanvas.getContext('2d'),b=g.d.biome,m=g.d.map
- c.fillStyle='#080709';c.fillRect(0,0,W*unit,H*unit)
- for(let j=0;j<H;j++)for(let i=0;i<W;i++){
-  const x=i*unit,y=j*unit,h=((i*73856093)^(j*19349663)^g.run.seed)>>>0
-  if(m[j][i]){
-   c.fillStyle=b.floor;c.fillRect(x,y,unit,unit)
-   const tex=g.tiles[0]
-   if(tex.naturalWidth){
-    const n=4,s=tex.width/n
-    c.drawImage(tex,(i%n)*s,(j%n)*s,s,s,x,y,unit,unit)
-   }
-   c.fillStyle=b.floor+'46';c.fillRect(x,y,unit,unit)
-   c.fillStyle='#080410'+(24+h%20).toString(16);c.fillRect(x,y,unit,unit)
-   for(let [dx,dy] of [[0,-1],[0,1],[1,0],[-1,0]])if(!m[j+dy]?.[i+dx]){
-    let cx=x+24,cy=y+24,shade=c.createLinearGradient(cx+dx*24,cy+dy*24,cx-dx*14,cy-dy*14)
-    shade.addColorStop(0,'#000000d6');shade.addColorStop(1,'#0000');c.fillStyle=shade;c.fillRect(x,y,unit,unit)
-   }
-  }else if(m[j+1]?.[i]||m[j-1]?.[i]||m[j]?.[i+1]||m[j]?.[i-1]){
-   const north=m[j+1]?.[i],height=north?46:17
-   c.fillStyle=b.stone;c.fillRect(x,y,unit,unit)
-   if(g.tiles[1].naturalWidth)c.drawImage(g.tiles[1],x,y,unit,unit)
-   const grad=c.createLinearGradient(0,y,0,y+48)
-   grad.addColorStop(0,'#05050ad9');grad.addColorStop(.42,north?'#1e181317':'#060507a8');grad.addColorStop(1,'#060307bf')
-   c.fillStyle=grad;c.fillRect(x,y,unit,unit)
-   c.fillStyle='#09090b99';c.fillRect(x,y,unit,48-height)
-   c.fillStyle=b.edge;c.fillRect(x,y+48-height,unit,2)
-   if(north&&i%3===0){c.fillStyle='#110e0db0';c.fillRect(x+12,y,24,48);c.fillStyle=b.edge;c.fillRect(x+15,y,3,44);c.fillRect(x+10,y+39,27,5)}
+ const c=g.mapCanvas.getContext('2d'),b=g.d.biome,m=g.d.map,t=g.d.theme
+ const width=W*unit,height=H*unit
+ c.fillStyle='#08070a';c.fillRect(0,0,width,height)
+ const wall=g.walls,ground=t===4?g.tiles[0]:g.hall
+ function facade(x,y,w,h){
+  if(wall.naturalWidth)c.drawImage(wall,0,t*wall.height/5,wall.width,wall.height/5,x,y,w,h)
+ }
+ if(wall.naturalWidth){
+  c.globalAlpha=.105
+  for(let y=-60;y<height;y+=222)for(let x=0;x<width;x+=580)facade(x,y,580,222)
+  c.globalAlpha=1
+ }
+ c.save();c.beginPath()
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(m[j][i])c.rect(i*unit,j*unit,unit,unit)
+ c.clip();c.fillStyle=b.floor;c.fillRect(0,0,width,height)
+ if(ground.naturalWidth){
+  function tile(x,y,w,h){
+   if(t===4)c.drawImage(ground,x,y,w,h)
+   else {let n=ground.width/2;c.drawImage(ground,t%2*n,Math.floor(t/2)*n,n,n,x,y,w,h)}
+  }
+  if(g.tiles[0].naturalWidth){
+   for(let y=0;y<height;y+=170)for(let x=0;x<width;x+=170)c.drawImage(g.tiles[0],x,y,170,170)
+  }
+  for(const r of g.d.rooms){
+   const variant=(r.x*7+r.y*13+g.floor)%4
+   if(variant===0&&g.tiles[0].naturalWidth)continue
+   c.save();c.beginPath();c.rect(r.x*unit,r.y*unit,r.w*unit,r.h*unit);c.clip()
+   const border=variant===1?unit*1.6:0
+   tile(r.x*unit-border,r.y*unit-border,r.w*unit+2*border,r.h*unit+2*border);c.restore()
+  }
+ }
+ c.fillStyle=['#12111a47','#06161248','#1d0c0a42','#0a152968','#180d2145'][t]
+ c.fillRect(0,0,width,height);c.restore()
+ for(let j=1;j<H-1;j++)for(let i=1;i<W-1;i++){
+  if(!m[j][i])continue
+  let x=i*unit,y=j*unit
+  for(let [dx,dy] of [[0,-1],[0,1],[1,0],[-1,0]])if(!m[j+dy][i+dx]){
+   let cx=x+24,cy=y+24,shade=c.createLinearGradient(cx+dx*24,cy+dy*24,cx-dx*22,cy-dy*22)
+   shade.addColorStop(0,'#000000df');shade.addColorStop(1,'#0000');c.fillStyle=shade;c.fillRect(x,y,unit,unit)
+   if(dy===-1)continue
+   c.save();c.translate(cx+dx*24,cy+dy*24);c.rotate(Math.atan2(dy,dx))
+   if(g.tiles[1].naturalWidth)c.drawImage(g.tiles[1],0,-24,36,48)
+   let bevel=c.createLinearGradient(0,0,36,0)
+   bevel.addColorStop(0,'#000000ce');bevel.addColorStop(.14,'#dbc99a35');bevel.addColorStop(.32,'#00000044');bevel.addColorStop(.76,'#06040acf');bevel.addColorStop(1,'#06050afa')
+   c.fillStyle=bevel;c.fillRect(0,-24,36,48);c.restore()
+  }
+ }
+ for(let j=1;j<H;j++)for(let i=1;i<W;i++){
+  if(!m[j][i]||m[j-1][i])continue
+  const start=i
+  while(i+1<W&&m[j][i+1]&&!m[j-1][i+1])i++
+  let x=start*unit,y=j*unit,w=(i-start+1)*unit,h=120
+  for(let u=start;u<=i;u++)for(let dy=2;dy<=3;dy++)if(m[j-dy]?.[u])h=Math.min(h,(dy-1)*unit)
+  c.save();c.beginPath();c.rect(x,y-h,w,h);c.clip()
+  let count=Math.max(1,Math.round(w/(h*2.7))),span=Math.max(2*h,w/count)
+  for(let n=0;n<count;n++)facade(x+n*span-(count*span-w)/2,y-h,span,h)
+  let shade=c.createLinearGradient(0,y-h,0,y);shade.addColorStop(0,'#050408f7');shade.addColorStop(.4,'#08070a40');shade.addColorStop(.84,'#160d0912');shade.addColorStop(1,'#040304a1')
+  c.fillStyle=shade;c.fillRect(x,y-h,w,h);c.restore()
+  if(h>75){
+   c.save();c.globalCompositeOperation='screen'
+   for(let pos of [.22,.78])light(c,x+w*pos,y-16,99,b.glow+'4b')
+   c.restore()
   }
  }
  g.mapDirty=false
@@ -100,7 +135,7 @@ function light(c,x,y,r,color){
 }
 export function scenery(g,c,t){
  const p=g.player,img=g.decor
- c.save();c.globalCompositeOperation='screen';light(c,p.x,p.y-15,240,'#ffc07c34')
+ c.save();c.globalCompositeOperation='screen';light(c,p.x,p.y-15,215,'#ffd7af32')
  for(const a of g.d.props)if(a.type===0)light(c,a.x,a.y-30,138+9*Math.sin(t*7+a.x),'#ff85297d')
  c.restore()
  const sprite=(k,x,y,size)=>{
@@ -112,7 +147,7 @@ export function scenery(g,c,t){
   if(Math.abs(a.x-g.cam.x)>g.sw/g.zoom/2+120||Math.abs(a.y-g.cam.y)>g.sh/g.zoom/tilt/2+120)continue
   const k=a.type===0?0:1+Math.floor(a.x/48+a.y/48)%5
   c.fillStyle='#04020780';c.beginPath();c.ellipse(a.x,a.y,19,9,0,0,7);c.fill()
-  sprite(k,a.x,a.y,[57,52,39,39,68,46][k])
+  sprite(k,a.x,a.y,[69,73,49,44,87,53][k])
   if(!a.type)for(let i=0;i<5;i++){
    let f=(t*26+i*7+a.x)%35
    c.fillStyle='#ffc770';c.fillRect(a.x+Math.sin(i+t+f*.08)*6,a.y-41-f,1.6,2)

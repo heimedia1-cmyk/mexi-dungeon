@@ -14,8 +14,8 @@ export const STARTER=[{id:'starter-weapon',slot:'weapon',name:'Mexi rozsdás kar
 export const SPELLS=[
 {id:'whirl',name:'Mancsforgószél',icon:'✧',color:'#f5d399',desc:'Körkörös kardcsapás, visszalökés.',cd:4.5,price:0,unlock:0},
 {id:'renew',name:'Életforrás',icon:'✚',color:'#8ff2b6',desc:'A maximális életerő 30%-át visszatölti.',cd:18,price:0,unlock:0},
-{id:'meteor',name:'Mexi meteorja',icon:'☄',color:'#ff9359',desc:'Meteoreső, robbanás és égés a környéken.',cd:10,price:140,unlock:0},
-{id:'ice',name:'Jéglándzsák',icon:'❄',color:'#a9eaff',desc:'Jégszilánkok, amelyek megfagyasztják a szörnyeket.',cd:8,price:125,unlock:0},
+{id:'meteor',name:'Mexi meteorja',icon:'☄',color:'#ff9359',desc:'Legfeljebb 4 becsapódás, területi sebzés és 3 mp égés.',cd:10,price:140,unlock:0},
+{id:'ice',name:'Jéglándzsák',icon:'❄',color:'#a9eaff',desc:'3 mp fagyasztás. A forgószél, a földrengés és a nova megtöri a jeget (+65% sebzés).',cd:8,price:125,unlock:0},
 {id:'chain',name:'Viharmágia',icon:'ϟ',color:'#86ddff',desc:'Villámok ugrálnak hat ellenfél között.',cd:8,price:175,unlock:0},
 {id:'drain',name:'Lélekfalás',icon:'◈',color:'#c79aff',desc:'Árnyéksebzés és életlopás.',cd:12,price:210,unlock:10},
 {id:'shield',name:'Mancspajzs',icon:'⛨',color:'#fff1b1',desc:'Négy másodperc sérthetetlenség.',cd:20,price:240,unlock:10},

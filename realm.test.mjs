@@ -35,3 +35,20 @@ test('combat tick, rendering calls, spell costs and mid-run changes',async()=>{
   g.act('spell2');g.render(3);g.destroy()
  }
 })
+import {cast,advance} from './public/arcana.js'
+test('meteor impact timing, freeze combo, shrine and chain',()=>{
+ const enemies=[50,150,300].map(x=>({x,y:0,hp:1000}))
+ const g={player:{x:0,y:0,hp:40},enemies,damage:10,magic:[],pending:[],effects:[],cb:{toast(){}},sight:()=>true,burst(){},hit(e,n){e.hp-=n},ward:0,surge:0,shake:0,maxHp:100}
+ cast(g,{id:'meteor'},enemies)
+ advance(g,.25);assert.equal(enemies[0].hp,1000)
+ advance(g,.25);assert.equal(enemies[0].hp,973)
+ advance(g,.25);cast(g,{id:'ice'},enemies);advance(g,.3)
+ assert.ok(enemies[0].frozen>0)
+ const old=enemies[0].hp
+ cast(g,{id:'quake'},enemies);advance(g,.2)
+ assert.equal(old-enemies[0].hp,41.25)
+ assert.equal(enemies[0].frozen,0)
+ const last=enemies[2].hp
+ cast(g,{id:'chain'},enemies);advance(g,.5);assert.ok(enemies[2].hp<last)
+ g.shrine={x:0,y:0,type:1};advance(g,.01);assert.equal(g.player.hp,100);assert.equal(g.shrine,null)
+})
