@@ -1,0 +1,13 @@
+export const SKINS=[
+{id:'wanderer',name:'Csavargó Mexi',title:'A szabad mancs',color:'#d2b17b',ability:'Mancsvihar',desc:'Villámgyors körkörös csapás, amely visszalöki a közeli ellenfeleket.',unlock:0,passive:'15% gyorsabb mozgás',speed:1.15},
+{id:'thunder',name:'Villámisten Mexi',title:'Az ég haragja',color:'#71dfff',ability:'Láncvillám',desc:'Villámcsapás akár öt közeli ellenfélen, bénítással.',unlock:0,passive:'20% gyorsabb képességtöltés',cool:.8},
+{id:'fire',name:'Tűzisten Mexi',title:'A lángok őre',color:'#ff8451',ability:'Pokoltűz',desc:'Tűzgyűrű és égés a környező szörnyeken.',unlock:0,passive:'10% extra sebzés',power:1.1},
+{id:'frost',name:'Jégkirály Mexi',title:'A tél szíve',color:'#a9eaff',ability:'Fagyvihar',desc:'Megfagyasztja és sebzi a közeli ellenfeleket.',unlock:5,passive:'15% extra védelem',guard:.85},
+{id:'shadow',name:'Árnymancs Mexi',title:'A mélység árnya',color:'#bb8bff',ability:'Árnyékrobbanás',desc:'Sebzés és életlopás, minél több ellenfelet ér el.',unlock:10,passive:'Minden ölés 3 HP-t gyógyít',heal:3},
+{id:'holy',name:'Szent Lovag Mexi',title:'A mancsok bajnoka',color:'#ffe3a2',ability:'Szent ítélet',desc:'Arany fényrobbanás, gyógyulás és rövid sérthetetlenség.',unlock:15,passive:'20% extra maximális élet',hp:1.2}
+];
+export const BIOMES=[{name:'Az elfeledett kripta',floor:'#242a30',stone:'#41444b',edge:'#5a5860',glow:'#d29854',mist:'#33261f'},{name:'Mérgezett katakombák',floor:'#182d26',stone:'#31483a',edge:'#4c6a4b',glow:'#8bd86b',mist:'#172b20'},{name:'A Kárhozott kohó',floor:'#382420',stone:'#59403c',edge:'#7d5240',glow:'#ff7740',mist:'#462820'},{name:'Fagyott szentély',floor:'#1d2b3c',stone:'#354b62',edge:'#567c9a',glow:'#8eddff',mist:'#172b44'},{name:'Az árnyak mélysége',floor:'#261f37',stone:'#443753',edge:'#6d5283',glow:'#bc87ef',mist:'#30203c'}];
+export const RARITIES=[{name:'Közönséges',color:'#b8b8b8',mult:1},{name:'Ritka',color:'#63cf96',mult:1.35},{name:'Epikus',color:'#b38aff',mult:1.8},{name:'Legendás',color:'#ffbc5d',mult:2.5},{name:'Mitikus',color:'#ff6687',mult:3.3}];
+export const GEAR={weapon:['Mancsvágó','Csonttörő penge','Villámmancs kardja','Sárkányfog','Dédi haragja','Égi agyar'],armor:['Csavargó mellvért','Mancsőr vértje','Sárkánypikkely páncél','Kriptaőr páncélja','Aranyló bundavért'],charm:['Mancsmedál','Mexi ereklyéje','Vihar amulett','Ősi kutyacsont','A mélység szíve']};
+export const SLOTS={weapon:'Fegyver',armor:'Páncél',charm:'Amulett'};
+export const STARTER=[{id:'starter-weapon',slot:'weapon',name:'Mexi rozsdás kardja',rarity:0,stat:7},{id:'starter-armor',slot:'armor',name:'Kopott bundavért',rarity:0,stat:3},{id:'starter-charm',slot:'charm',name:'Régi mancsmedál',rarity:0,stat:5}];
