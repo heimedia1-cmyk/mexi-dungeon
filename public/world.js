@@ -1,0 +1,115 @@
+'use strict';
+// A világ és az újrakezdéskor is megmaradó fejlődés
+const realms=[
+  ['Az árnyak kapuja','Marcona, a kapuőr','#50ffe1',[0,1,2,4,6], 'Valaki ellopta a hazautat. A lábtörlő helyén most egy kapu tátong. Odabent hat pecsét, egy ismerős papucs illata és legalább száz rossz döntés vár.','A kapuőr a fogai közt rejtegette az első pecsétet. Mellette ott egy darab Máté papucsából. Mexi pontosan tudja, ki rágta meg.'],
+  ['A kósza illatok ligete','Tüske, az erdő szíve','#a2ff77',[5,10,7,3,4], 'A fák Máté hangján hívogatják Mexit. Egyikük azt mondja, fürdés következik. A kutya rögtön tudja, melyik irányba fusson.','Tüske letérdel. A második pecsétbe egy cím van karcolva. A kovács odalent minden elveszett bilétából fegyvert készít.'],
+  ['A perzselő kohó','Kormos, a bilétakovács','#ff9852',[13,12,8,2,7], 'A kohóban több ezer nyakörv csörren egyszerre. Mexi a sajátját is hallja. A kovács már épp kalapácsért nyúl.','A harmadik pecsét kiszabadul az izzó vasból. A bilétára új szó került. „Marad!” Mexi szerencsére sosem volt erős ebben.'],
+  ['A dér palotája','Zúzmara, a tél hangja','#81dcff',[9,14,1,11,6], 'A befagyott kapu mögött egy hang sorolja az összes kutya nevét, akit valaha hazavártak. Mexi a sajátjánál ugatni kezd.','A jég megreped. A negyedik pecsét alatt egy fonott póráz fut egyenesen a felhők közé. Valaki a másik végéről megrántja.'],
+  ['A mennydörgés orma','Szikrafog, a viharsárkány','#d394ff',[11,15,3,8,12], 'Villámok csapnak a pórázba. Minden dörrenésben ott egy ismerős hang. Ugyanígy zörren a jutalomfalatos zacskó is.','A vihar elül. Az ötödik pecsétben végre feltűnik a tolvaj arca. Az Árnykirály egyedül ül a trónon, kezében egy szakadt teniszlabda.'],
+  ['Az elnémult trón','Mordály, az Árnykirály','#ff6861',[15,12,13,6,3,9,14], 'Mordály minden hazavezető ajtót bezárt, hogy soha többé ne maradjon egyedül. Mexi leteszi elé a labdát. A király kardot ránt.','Mexi feltöri az utolsó pecsétet. A kapuk kitárulnak. A király halkan utána szól. „Visszahozod?” Mexi a labdával együtt fordul vissza. Végül ketten lépnek át a lábtörlőn.']
+];
+const roman=['I','II','III','IV','V','VI'];
+// Név, ár, sebzés, csapások közötti idő, hatótáv, leírás, szín
+const weapons=[
+ ['Mancskard',0,26,.305,131,'Háromcsapásos kombó. A harmadik suhintás arany lökéshullámot indít.','#ffdd87'],
+ ['Lélekbárd',26,48,.525,151,'Minden lendítés körbesöpör. A harmadik csapás visszarántja az ellenfeleket.','#52ffe6'],
+ ['Holdíj',48,22,.365,680,'A nyíl két célpontot is elérhet. Minden harmadik lövés hármas sortűz.','#e69cff'],
+ ['Égi szigony',78,31,.37,218,'Messzire szúr. A harmadik döfés villáma még két ellenfélre átugrik.','#71eaff'],
+ ['Ikeragyar',105,16,.174,104,'Gyors közelharc. A harmadik vágás vérzést okoz és egy életpontot gyógyít.','#ff6965'],
+ ['Pacsikalapács',142,66,.69,158,'Minden ütés megrázza a talajt. A harmadik becsapódás elkábítja a közeli ellenfeleket.','#ffae59']
+];
+const costumes=[
+ ['Alap Mexi',0,'Piros sál, fekete pulcsi. Indulhatunk!'],
+ ['Karácsonyi Mexi',5,'Tisztítsd meg az 5. termet.'],
+ ['Hóember Mexi',40,'Győzd le Zúzmarát a 40. teremben.'],
+ ['Villámisten Mexi',50,'Győzd le Szikrafogat az 50. teremben.']
+];
+const perks=[
+ ['Szívós tappancs',8,'+12 maximális életerő',6,16],
+ ['Éles szemfog',0,'+6% fegyversebzés',7,20],
+ ['Viharhang',9,'−6% várakozás két ugatás között',5,24],
+ ['Szerencsehozó',6,'+5 arany minden terem után',5,18],
+ ['Őrzőangyal',15,'Egy feltámadás birodalmanként',1,110]
+];
+const gifts={
+ edge:[0,'Égi penge','A fegyvered 14%-kal többet sebez.',7],
+ hot:[10,'Parázsfog','A fegyvered 2 másodpercig éget. Másodpercenként +9 sebzés.',4],
+ cold:[11,'Dérlehelet','Az ugatás 2 mp-re lefagyasztja a kisebb lényeket. Szintenként +35% sebzés az ugatásra.',3],
+ bolt:[9,'Láncvillám','Minden harmadik támadás még egy célba villámot vezet. +24 sebzés.',4],
+ wind:[12,'Szélvész','12%-kal gyorsabban támadsz.',5],
+ heart:[8,'Oroszlánszív','+20 maximális élet. Azonnal visszakapsz 35 életpontot.',6],
+ shell:[15,'Aranybunda','Minden terem kezdetén +14 pajzsot kapsz.',5],
+ bite:[4,'Vámpírfog','Hat legyőzött ellenfél után +4 életpont.',4],
+ fortune:[6,'Kincsszimat','+65 arany azonnal. +9 arany a következő termekért.',3],
+ luck:[14,'Holdfogyatkozás','+9% esély dupla sebzésre.',6],
+ rush:[3,'Csillagösvény','Kitérés közben +32 sebzést osztasz a keresztülszelt ellenfeleknek.',4],
+ echo:[5,'Visszhang','Az ugatás 0,4 mp után újra lecsap. +36 sebzés a második hullámon.',4],
+ poison:[13,'Tövisáldás','Legyőzött ellenfeleid +27 sebzést osztanak maguk körül.',4],
+ haste:[12,'Szökőszél','+8% futási sebesség. A kitérés 10%-kal gyorsabban újratölt.',3],
+ aura:[1,'Őrző csillag','Egy újabb penge kering körülötted és sebzi az ellenfeleket.',3],
+ power:[7,'Égi harag','30%-kal gyorsabban töltődik a villámvihar.',4],
+ stone:[15,'Kőszív','Minden elszenvedett találat 1 ponttal kevesebbet sebez.',5],
+ heal:[8,'Vándorforrás','Minden megtisztított terem után +3 életpont.',4]
+};
+const roads={
+  plain:['A kapu őrei',0,'Törd át a védelmet.'],
+  coin:['Kincseskamra',6,'Több urna és 45 extra arany.'],
+  jewel:['Kristálybánya',7,'Erősebb őrség, 12 extra kristály.'],
+  blood:['Életkút',8,'Győzelemkor 30 életpontot gyógyulsz.'],
+  duel:['A bajnok próbája',1,'Küzdj meg az elit őrrel 15 extra kristályért.'],
+  storm:['Villámpróba',9,'Kerüld a villámokat. A vihar az ellenfeleket is sebzi. +8 kristály.'],
+  pack:['Falkavadászat',4,'Két extra ellenfélért egy dupla áldás jár.'],
+  defense:['Az utolsó őrség',15,'Maradj talpon 35 másodpercig, amíg kinyílik a kapu.'],
+  boss:['Pecsétőrző',14,'Győzd le a birodalom urát.']
+};
+const market=[
+ [8,'Gyógyító falat','Gyógyít 50 életpontot.',35],
+ [7,'Kristályerszény','15 maradandó kristály.',60],
+ [14,'Titkos áldás','Egy újabb áldást választhatsz.',85],
+ [15,'Vészcsengő','Egyszer megment, ha elfogy az életed.',140]
+];
+const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
+function rng(seed){let state=seed>>>0;return ()=>{state=(1664525*state+1013904223)>>>0;return state/4294967296}}
+function randomSeed(){return Math.floor(Math.random()*4294967295)}
+function sample(arr,n,random){const copy=arr.slice(),out=[];while(copy.length&&out.length<n)out.push(...copy.splice(Math.floor(random()*copy.length),1));return out}
+function initial(){return {version:1,bank:0,best:0,kills:0,bosses:0,deaths:0,wins:0,flawless:0,weapon:0,skin:0,levels:[1,0,0,0,0,0],talents:[0,0,0,0,0],run:null,checkpoint:null,settings:{sound:true,music:true,shake:true,assist:false,auto:false}}}
+const realmOf=f=>Math.floor((f-1)/10);
+const roomOf=f=>(f-1)%10+1;
+function startRun(m){
+ return {floor:1,hp:maxLife(m,{}),coins:0,boons:{},rage:0,seed:randomSeed(),kills:0,falls:0,extra:0,saved:false,stage:'intro',road:'plain',cycle:m.wins,seconds:0};
+}
+function maxLife(m,r){return 120+12*m.talents[0]+20*(r.boons?.heart||0)}
+function nextRoads(r){
+ const x=roomOf(r.floor+1);
+ if(x===10)return ['boss'];
+ if(x===5)return ['duel'];
+ if(x===7)return ['defense'];
+ return sample(['coin','jewel','blood','storm','pack'].filter(k=>k!==r.road),2,rng(r.seed^81921))
+}
+function options(r){return sample(Object.keys(gifts).filter(k=>(r.boons[k]||0)<gifts[k][3]),3,rng(r.seed^(r.stage==='bonus'?2322:491)))}
+function gain(m,r,k){
+ let n=Math.min(gifts[k][3]-(r.boons[k]||0),r.road==='pack'&&r.stage==='loot'?2:1);
+ r.boons[k]=(r.boons[k]||0)+n;
+ if(k==='heart')r.hp=Math.min(maxLife(m,r),r.hp+35*n);
+ if(k==='fortune')r.coins+=65*n;
+}
+function restart(m){
+ const old=m.run, r=m.checkpoint?structuredClone(m.checkpoint):startRun(m);
+ r.hp=maxLife(m,r);r.seed=randomSeed();r.falls=old.falls+1;r.seconds=old.seconds;r.stage='ready';m.run=r;m.deaths++;return r;
+}
+function enter(m,r,key){
+ const checkpoint=r.floor%10===0;
+ r.floor++;r.seed=randomSeed();r.road=key;r.stage='ready';r.bought=[];delete r.rewards;
+ if(checkpoint){r.stage='intro';r.saved=false;r.hp=maxLife(m,r);m.checkpoint=structuredClone(r)}
+}
+function settle(m,r,fight){
+ const old=m.best, boss=r.road==='boss',flawless=!fight.hits;
+ const coins=fight.money+16+5*m.talents[3]+9*(r.boons.fortune||0)+(r.road==='coin'?45:0)+(flawless?10:0);
+ const crystal=3+Math.floor(fight.kills/3)+(boss?32:0)+(flawless?2:0)+({jewel:12,duel:15,storm:8}[r.road]||0);
+ m.bank+=crystal;m.kills+=fight.kills;if(boss)m.bosses++;if(flawless)m.flawless++;
+ m.best=Math.max(m.best,r.floor);r.kills+=fight.kills;r.rage=Math.floor(fight.p.rage);r.coins+=coins;r.seconds+=Math.floor(fight.t);
+ r.hp=Math.min(maxLife(m,r),Math.ceil(fight.p.hp)+5+3*(r.boons.heal||0)+(r.road==='blood'?30:0));
+ r.rewards={crystal,coins,flawless,skin:costumes.findIndex(s=>s[1]>old&&s[1]<=m.best)};
+ if(boss){r.stage='story';if(r.floor===60)m.wins++}
+ else r.stage='loot';
+}

@@ -1,5 +1,31 @@
-<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101513"><title>Mexi – A végtelen mélység</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="forge.css"></head><body><main id="app">
-<section id="auth" class="auth"><div class="hero"><div class="brand"><span class="brand-icon">✦</span> MEXI <span class="brand-small">/ DUNGEON</span></div><div class="hero-copy"><span class="eyebrow">A VÉGTELEN MÉLYSÉG</span><h1>Egy apró hős.<br><em>Határtalan kaland.</em></h1><p>Merészkedj a mélybe, gyűjts legendás felszereléseket és válj a kazamaták urává!</p><div class="hero-tags"><span>Végtelen szintek</span><span>6 harci forma</span><span>Globális ranglista</span></div></div><img class="auth-mexi" src="mexi.webp" alt="Mexi, a terrier kalandor"></div><div class="auth-panel"><div class="crest">✦</div><h2>Kezdődjön a kaland!</h2><p>Jelentkezz be vagy hozd létre a kalandorodat.</p><div class="tabs"><button id="loginTab" class="active">Belépés</button><button id="registerTab">Új fiók</button></div><form id="authForm"><label>Játékosnév<input name="name" minlength="3" maxlength="24" required autocomplete="username" placeholder="pl. Mancskirály"></label><label>Jelszó<input name="password" type="password" minlength="8" maxlength="128" required autocomplete="current-password" placeholder="Legalább 8 karakter"></label><button class="primary big" type="submit" id="authSubmit">Belépés <span>→</span></button><div id="authError" class="error" role="alert"></div></form><small>Fiókodhoz mentjük a fejlődésed és a megszerzett tárgyakat.</small></div></section>
-<section id="hub" class="hidden"><header class="topbar"><div class="brand"><span class="brand-icon">✦</span>MEXI <span class="brand-small">DUNGEON</span></div><div class="account"><span class="coin" id="coins">◈ 0</span><span id="accountName">Kalandor</span><button class="quiet" id="logout" title="Kijelentkezés">⏻</button></div></header><nav id="nav"><button data-tab="home" class="active">⌂ <span>Tábor</span></button><button data-tab="market">♜ <span>Vásár</span></button><button data-tab="skins">✦ <span>Skinek</span></button><button data-tab="gear">⚔ <span>Felszerelés</span></button><button data-tab="quests">◆ <span>Küldetések</span></button><button data-tab="ranking">♜ <span>Ranglista</span></button></nav><div class="hub-content" id="hubContent"></div><footer> MEXI · A VÉGTELEN MÉLYSÉG <button id="soundHub" class="quiet">♫ Hang: be</button></footer></section>
-<section id="game" class="hidden"><canvas id="world" aria-label="Mexi dungeon játék"></canvas><div class="hud top-hud"><div class="player-hud"><div class="portrait"><img src="mexi.webp" alt=""></div><div class="stats"><strong id="hudName">Mexi</strong><div class="bar hp"><div id="hpBar"></div><span id="hpText">100 / 100</span></div><div class="bar mana"><div id="manaBar"></div><span id="manaText"></span></div><div class="bar xp"><div id="xpBar"></div></div><small id="levelText">1. hősszint</small></div></div><div class="floor-hud"><span id="biomeName">KRIPTA</span><strong id="floorText">1. szint</strong><small id="objective">Tisztítsd meg a kazamatát!</small></div><div class="hud-right"><button id="pause" class="square" aria-label="Szünet">Ⅱ</button><canvas id="map" width="132" height="104" aria-label="Térkép"></canvas></div></div><button id="bagKey" aria-label="Felszerelés és mágia">Táska · I</button><div class="bottom-hud"><div class="hint" id="hint">Bal klikk · mozgás / célpont　 Jobb klikk · E　 WASD · mozgás　 I · táska　 K · mágia</div><div class="joy" id="joy"><div id="joyKnob"></div></div><div class="actions"><button data-action="attack" class="skill attack"><b>⚔</b><span>J</span><i></i></button><button data-action="ability" class="skill special"><b>ϟ</b><span>Q</span><i></i></button><button data-action="spin" class="skill"><b>✧</b><span>E</span><i></i></button><button data-action="spell2" class="skill"><b>✚</b><span>F</span><i></i></button><button data-action="dash" class="skill"><b>➜</b><span>SPACE</span><i></i></button><button data-action="heal" class="skill"><b>✚</b><span>R</span><i></i></button></div></div><div id="toast" aria-live="polite"></div><div id="gameOverlay" class="overlay hidden"></div></section>
-<section id="story" class="story hidden" aria-label="Mexi története"></section></main><script type="module" src="app.js"></script></body></html>
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#041013">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="Mexés – Mexi és a hat pecsét. Törd át az alvilág kapuit a Mancskarddal! Magyar akciójáték számítógépre és fekvő mobilra.">
+<title>Mexés • A hat pecsét</title>
+<link rel="preload" as="image" href="art/cover.webp">
+<link rel="preload" as="font" type="font/woff" crossorigin href="art/antiqua.woff">
+<link rel="icon" href="paw.svg">
+<link rel="manifest" href="game.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage">
+  <div id="cover" role="img" aria-label="Mexés – Mexi a Mancskarddal a holdfényben"></div>
+  <canvas id="board" aria-label="Mexi csatatere"></canvas>
+  <div id="hud"></div>
+  <div id="screen"></div>
+  <div id="tools"></div>
+  <div id="notice" role="status"></div>
+</main>
+<div id="rotate"><img src="paw.svg" alt=""><h1>Mexés</h1><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3"><rect x="11" y="25" width="58" height="31" rx="4"/><path d="M60 38v6M13 18 Q43 -9 68 18l-12 -1m12 1-3 -12"/></svg><strong>Fordítsd oldalra a telefonod!</strong><p>Mexi fekvő nézetben indul csatába.</p></div>
+<noscript>A játékhoz engedélyezd a JavaScriptet.</noscript>
+<script src="world.js"></script>
+<script src="combat.js"></script>
+<script src="paint.js"></script>
+<script src="game.js"></script>
+</body></html>

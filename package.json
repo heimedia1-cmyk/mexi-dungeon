@@ -1,1 +1,8 @@
-{"name":"mexi-dungeon","version":"1.0.0","private":true,"type":"module","scripts":{"start":"node server.mjs","test":"node --test"},"engines":{"node":">=22"}}
+{
+  "name": "mexes",
+  "description": "Mexés – A hat pecsét",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "start": "node server.js", "test": "node --test" },
+  "engines": { "node": ">=20" }
+}
