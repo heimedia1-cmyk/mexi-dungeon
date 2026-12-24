@@ -5,8 +5,8 @@ const fs=require('node:fs');
 const path=require('node:path');
 const sources=['world','combat'].map(file=>fs.readFileSync(path.join(__dirname,'public',file+'.js'),'utf8')).join('\n');
 const {Battle,initial,startRun,enter,settle,options,gain,maxLife,nextRoads,restart,realmOf,
-  roomOf,costumes,taleReward,tales,weapons,gifts,angle,near,dist}=new Function(sources+
-  '\nreturn {Battle,initial,startRun,enter,settle,options,gain,maxLife,nextRoads,restart,realmOf,roomOf,costumes,taleReward,tales,weapons,gifts,angle,near,dist}')();
+  roomOf,costumes,taleReward,tales,weapons,gifts,angle,near,dist,reroll,activeDuos}=new Function(sources+
+  '\nreturn {Battle,initial,startRun,enter,settle,options,gain,maxLife,nextRoads,restart,realmOf,roomOf,costumes,taleReward,tales,weapons,gifts,angle,near,dist,reroll,activeDuos}')();
 
 function fresh(){
   const m=initial(),r=m.run=startRun(m);
@@ -115,3 +115,140 @@ test('Kitérés közben Mexi sérthetetlen és nem hagyhatja el a pályát',()=>
   for(let i=0;i<20;i++)f.update(1/90,{x:-1,y:0});
   assert.ok(f.p.x>=103);
 });
+
+const empty={x:0,y:0};
+function fixture(road,floor=2){
+  const {m,r}=fresh();
+  Object.assign(r,{road,floor});
+  return {m,r,f:new Battle(m,r)};
+}
+test('A villámvihar üres pályán és megjelenés közben nem veszik el',()=>{
+  const {f}=fixture('plain');
+  f.p.rage=100;
+  f.hero(1/90,{...empty,ult:true});
+  assert.equal(f.p.rage,100);
+  f.foes[0].spawn=0;
+  f.hero(1/90,{...empty,ult:true});
+  assert.ok(f.p.rage<100);
+});
+test('Az utolsó pillanatban elugorva egyszer jár dupla sebzés',()=>{
+  const {f}=fixture('plain');
+  f.p.inv=0;f.danger(f.p,80,.11,11);
+  f.hero(1/90,{x:1,y:0,dash:true});
+  assert.equal(f.perfects,1);
+  assert.ok(f.focus>0&&f.counter>0);
+  const target=f.foes[0];
+  Object.assign(target,{spawn:0,hp:5000});
+  f.rnd=()=>.96;
+  f.strike(target,10,0,0);
+  assert.equal(target.hp,4980);
+  f.strike(target,10,0,0);
+  assert.equal(target.hp,4970);
+  const other=fixture('plain').f;
+  other.p.inv=0;other.danger(other.p,144,.11,11,'curse');
+  other.hero(1/90,{...empty,dash:true});
+  assert.equal(other.perfects,0);
+});
+test('A sorozat egy lendítést egyszer számol, legfeljebb 15% és találatkor megszakad',()=>{
+  const {f}=fixture('plain');
+  f.foes.forEach(e=>Object.assign(e,{x:f.p.x+30,y:f.p.y,hp:10000,spawn:0}));
+  f.attack(f.foes[0]);assert.equal(f.chain,1);
+  for(let i=0;i<22;i++)f.chainHit();
+  assert.equal(f.chainBonus().toFixed(2),'0.15');
+  f.p.inv=0;f.hurt(10);
+  assert.equal(f.chain,0);assert.equal(f.bestChain,23);
+});
+test('Mind a hat főellenfél előre jelzi a fázisváltást',()=>{
+  for(let floor=10;floor<=60;floor+=10){
+    const {f}=fixture('boss',floor),e=f.boss;
+    e.spawn=0;e.hp=e.max*.49;
+    f.enemy(e,1/90);
+    assert.equal(e.atk,'rage');assert.ok(e.wind>1&&f.signal>0);
+    assert.equal(f.shots.length,0);
+    for(let i=0;i<112;i++)f.enemy(e,1/90);
+    assert.ok(f.shots.length>=12);
+    assert.equal(e.phase,1);
+  }
+});
+test('A Holdíj a harmadik nyíllal átüti a fedezéket',()=>{
+  const {m,r}=fresh();m.weapon=2;m.levels[2]=1;
+  const f=new Battle(m,r),e=f.foes[0];
+  f.foes=[e];
+  Object.assign(e,{hp:600,x:855,y:f.p.y,spawn:0});
+  f.props=[{x:758,y:f.p.y,rad:38,solid:true}];
+  for(let n=0;n<3;n++){
+    f.attack(e);
+    for(let t=0;t<45;t++)f.projectiles(1/90);
+    if(n<2)assert.equal(e.hp,600);
+  }
+  assert.ok(e.hp<600);
+});
+test('Az égi apport határidőn túl is teljesíthető, a gyorsaságért jár a láda',()=>{
+  for(const time of [2,28]){
+    const {m,r,f}=fixture('fetch');f.t=time;
+    for(let i=0;i<3;i++){
+      Object.assign(f.p,{x:f.toy.x,y:f.toy.y});f.update(1/90,empty);
+      assert.equal(f.carry,true);
+      Object.assign(f.p,f.bed);f.update(1/90,empty);
+      assert.equal(f.delivered,i+1);
+    }
+    assert.ok(f.clear>0);
+    assert.equal(f.treasure,time===2);
+    settle(m,r,f);
+    assert.equal(m.chests,time===2?1:0);
+    assert.equal(m.bank,time===2?17:5);
+    assert.equal(r.coins,time===2?66:26);
+  }
+});
+test('Rekordpróba alatt az elmentett kampány változatlan',()=>{
+  const {m,r}=fresh();
+  Object.assign(r,{floor:18,road:'pack',stage:'choice'});
+  const before=JSON.stringify(m);
+  const quick=startRun(m);quick.road='race';
+  const f=new Battle(m,quick);
+  f.t=44.99;f.update(1/90,empty);
+  for(let i=0;i<100;i++)f.update(1/90,empty);
+  assert.equal(f.finished,'win');
+  assert.equal(JSON.stringify(m),before);
+});
+test('Az obeliszkek lerombolása elűzi a maradék őrséget',()=>{
+  const {f}=fixture('idols',4);
+  const ids=f.foes.filter(x=>x.idol);
+  assert.equal(ids.length,3);assert.ok(f.foes.length>3);
+  for(const e of ids){e.spawn=0;f.hit(e,100000)}
+  f.update(1/90,empty);
+  assert.ok(f.clear>0);assert.equal(f.foes.length,0);
+});
+test('Három mancs az ostromot 20 másodpercre rövidíti',()=>{
+  const {f}=fixture('defense',7);
+  for(let n=0;n<3;n++){
+    f.paw={...f.p};f.update(1/90,empty);
+  }
+  assert.equal(f.paws,3);
+  assert.equal(Math.ceil(f.countdown),20);
+  f.countdown=.001;f.update(1/90,empty);
+  assert.equal(f.treasure,true);assert.ok(f.clear>0);
+});
+test('Az áldás újrasorsolása menthető és birodalmanként egy van',()=>{
+  const {m,r}=fresh();
+  r.stage='loot';const old=options(r);
+  assert.ok(reroll(r));
+  const picks=options(r);
+  assert.equal(picks.length,3);
+  assert.ok(picks.every(k=>!old.includes(k)));
+  assert.deepEqual(options(JSON.parse(JSON.stringify(r))),picks);
+  assert.equal(reroll(r),false);
+  r.floor=10;enter(m,r,'plain');r.stage='loot';
+  assert.ok(reroll(r));
+});
+test('Öt áldáspár, a keringő penge pajzzsal lövedéket hárít',()=>{
+  const {m,r}=fresh();
+  r.boons={shell:1,aura:1,hot:1,cold:1,rush:1,haste:1,echo:1,bolt:1,bite:1,poison:1};
+  assert.equal(activeDuos(r).length,5);
+  const f=new Battle(m,r);
+  f.hero(1/90,empty);
+  f.shots.push({...f.orbs[0],a:0,rad:9,v:60,t:1,n:7});
+  f.projectiles(1/90);
+  assert.equal(f.shots.length,0);
+});
+

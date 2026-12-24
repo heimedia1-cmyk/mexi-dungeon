@@ -9,7 +9,7 @@ const realms=[
   ['Az elnémult trón','Mordály, az Árnykirály','#ff6861',[15,12,13,6,3,9,14], 'Mordály minden hazavezető ajtót bezárt, hogy soha többé ne maradjon egyedül. Mexi leteszi elé a labdát. A király kardot ránt.','Mexi feltöri az utolsó pecsétet. A kapuk kitárulnak. A király halkan utána szól. „Visszahozod?” Mexi a labdával együtt fordul vissza. Végül ketten lépnek át a lábtörlőn.']
 ];
 const realmRules=[
- 'A pillérek megállítják a nyílvesszőket. Az urnákat érdemes összetörni.',
+ 'A pillérek fedezéket adnak. A Holdíj harmadik lövése átüt rajtuk. Az urnákat érdemes összetörni.',
  'A zöld gyógykörök gyógyítanak. A piros tüskék robbanás előtt felizzanak.',
  'Kövesd a repedéseket! A kohó tüzes vonalai az ellenfeleknek is fájnak.',
  'A kék jégfoltokon csúszik a mancsod. Kitéréssel gyorsan kijuthatsz.',
@@ -20,11 +20,11 @@ const roman=['I','II','III','IV','V','VI'];
 // Név, ár, sebzés, csapások közötti idő, hatótáv, leírás, szín
 const weapons=[
  ['Mancskard',0,26,.305,131,'Háromcsapásos kombó. A harmadik suhintás arany lökéshullámot indít.','#ffdd87'],
- ['Lélekbárd',26,48,.525,151,'Minden lendítés körbesöpör. A harmadik csapás visszarántja az ellenfeleket.','#52ffe6'],
- ['Holdíj',48,22,.365,680,'A nyíl két célpontot is elérhet. Minden harmadik lövés hármas sortűz.','#e69cff'],
- ['Égi szigony',78,31,.37,218,'Messzire szúr. A harmadik döfés villáma még két ellenfélre átugrik.','#71eaff'],
- ['Ikeragyar',105,16,.174,104,'Gyors közelharc. A harmadik vágás vérzést okoz és egy életpontot gyógyít.','#ff6965'],
- ['Pacsikalapács',142,66,.69,158,'Minden ütés megrázza a talajt. A harmadik becsapódás elkábítja a közeli ellenfeleket.','#ffae59']
+ ['Lélekbárd',26,52,.51,157,'Minden lendítés körbesöpör. A harmadik csapás visszarántja az ellenfeleket.','#52ffe6'],
+ ['Holdíj',48,25,.35,680,'A nyíl két célpontot is elérhet. A harmadik lövés hármas sortüze átüti a pilléreket.','#e69cff'],
+ ['Égi szigony',78,32,.37,218,'Messzire szúr. A harmadik döfés villáma még két ellenfélre átugrik.','#71eaff'],
+ ['Ikeragyar',105,15,.18,108,'Gyors közelharc. A harmadik vágás vérzést okoz és egy életpontot gyógyít.','#ff6965'],
+ ['Pacsikalapács',142,72,.66,163,'Minden ütés megrázza a talajt. A harmadik becsapódás elkábítja a közeli ellenfeleket.','#ffae59']
 ];
 const costumes=[
  ['Alap Mexi',0,'Piros sál, fekete pulcsi. Indulhatunk!'],
@@ -53,7 +53,10 @@ const tales=[
 ];
 function taleReward(m,r,id){
   const k=tales[realmOf(r.floor)][8+id];
-  if(k==='life'||k==='extra')r.extra++;
+  if(k==='life'||k==='extra'){
+    if(r.extra>=2)m.bank+=30;
+    else r.extra++;
+  }
   if(k==='life'||k==='full')r.hp=maxLife(m,r);
   if(k==='gold')r.coins+=65;
   if(k==='gems')m.bank+=45;
@@ -84,7 +87,22 @@ const gifts={
  stone:[15,'Kőszív','Minden elszenvedett találat 1 ponttal kevesebbet sebez.',5],
  heal:[8,'Vándorforrás','Minden megtisztított terem után +3 életpont.',4]
 };
+// A páros áldások egy-egy saját mechanikát oldanak fel, szinttől függetlenül.
+const duos=[
+ ['hot','cold','Hősokk','Az ugatás felrobbantja az égő célpontokat.','#ff9762'],
+ ['bolt','echo','Mennydörgés','A második ugatás legfeljebb három ellenfélbe vezet villámot.','#75ddff'],
+ ['rush','haste','Üstökös','Kitérés után robbanás sebzi a közeli ellenfeleket.','#48ffce'],
+ ['aura','shell','Csillagpajzs','A keringő pengék lövedékeket hárítanak.','#c5a1ff'],
+ ['bite','poison','Életszívó','Három legyőzött ellenfél után 5 élet jár.','#9bf783']
+];
+const twin=(r,k)=>duos.find(([a,b])=>(k===a&&r.boons[b])||(k===b&&r.boons[a]));
+const trophyTime=z=>18-z;
+const challengeTime=45;
+const activeDuos=r=>duos.filter(([a,b])=>r.boons[a]&&r.boons[b]);
+const arenaKey=r=>r.road==='fetch'||r.road==='race'?'haven':'arena'+realmOf(r.floor);
 const roads={
+  fetch:['Égi apport',0,'Vidd haza a 3 tárgyat a fekhelyre. Ha sietsz, kincsesláda is jár!'],
+  idols:['Az átok tornyai',4,'Zúzd szét a 3 obeliszket! Az őrök elmenekülnek. +10 kristály.'],
   plain:['A kapu őrei',0,'Törd át a védelmet.'],
   coin:['Kincseskamra',6,'Több urna és 45 extra arany.'],
   jewel:['Kristálybánya',7,'Erősebb őrség, 12 extra kristály.'],
@@ -92,24 +110,24 @@ const roads={
   duel:['A bajnok próbája',1,'Küzdj meg az elit őrrel 15 extra kristályért.'],
   storm:['Villámpróba',9,'Kerüld a villámokat. A vihar az ellenfeleket is sebzi. +8 kristály.'],
   pack:['Falkavadászat',4,'Két extra ellenfélért egy dupla áldás jár.'],
-  defense:['Az utolsó őrség',15,'Maradj talpon 35 másodpercig, amíg kinyílik a kapu.'],
+  defense:['Az utolsó őrség',15,'Tarts ki 35 mp-ig! Minden arany mancs 5 mp-cel rövidíti az ostromot.'],
   boss:['Pecsétőrző',14,'Győzd le a birodalom urát.']
 };
 const market=[
  [8,'Gyógyító falat','Gyógyít 50 életpontot.',35],
  [7,'Kristályerszény','15 maradandó kristály.',60],
  [14,'Titkos áldás','Egy újabb áldást választhatsz.',85],
- [15,'Vészcsengő','Egyszer megment, ha elfogy az életed.',140]
+ [15,'Vészcsengő','Feltámaszt, ha elfogy az életed. Legfeljebb kettőt vihetsz.',140]
 ];
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 function rng(seed){let state=seed>>>0;return ()=>{state=(1664525*state+1013904223)>>>0;return state/4294967296}}
 function randomSeed(){return Math.floor(Math.random()*4294967295)}
 function sample(arr,n,random){const copy=arr.slice(),out=[];while(copy.length&&out.length<n)out.push(...copy.splice(Math.floor(random()*copy.length),1));return out}
-function initial(){return {version:1,bank:0,best:0,kills:0,bosses:0,deaths:0,wins:0,flawless:0,weapon:0,skin:0,levels:[1,0,0,0,0,0],talents:[0,0,0,0,0],run:null,checkpoint:null,settings:{sound:true,music:true,shake:true,assist:false,auto:false}}}
+function initial(){return {version:1,record:0,comboBest:0,perfects:0,chests:0,bank:0,best:0,kills:0,bosses:0,deaths:0,wins:0,flawless:0,weapon:0,skin:0,levels:[1,0,0,0,0,0],talents:[0,0,0,0,0],run:null,checkpoint:null,settings:{sound:true,music:true,shake:true,assist:false,auto:false}}}
 const realmOf=f=>Math.floor((f-1)/10);
 const roomOf=f=>(f-1)%10+1;
 function startRun(m){
- return {floor:1,hp:maxLife(m,{}),coins:0,boons:{},rage:0,seed:randomSeed(),kills:0,falls:0,extra:0,saved:false,stage:'intro',road:'plain',cycle:m.wins,seconds:0};
+ return {floor:1,hp:maxLife(m,{}),coins:0,boons:{},rage:0,seed:randomSeed(),kills:0,falls:0,extra:0,saved:false,stage:'intro',roll:true,road:'plain',cycle:m.wins,seconds:0};
 }
 function maxLife(m,r){return 120+12*m.talents[0]+20*(r.boons?.heart||0)}
 function nextRoads(r){
@@ -117,18 +135,40 @@ function nextRoads(r){
  if(x===10)return ['boss'];
  if(x===5)return ['duel'];
  if(x===7)return ['defense'];
- return sample(['coin','jewel','blood','storm','pack'].filter(k=>k!==r.road),2,rng(r.seed^81921))
+ const pool=['coin','jewel','blood','storm','pack'].filter(k=>k!==r.road);
+ const choices=sample(pool,2,rng(r.seed^81921));
+ if(x===2)choices[0]='fetch';
+ if(x===4||x===8)choices[realmOf(r.floor+1)%2]='idols';
+ return choices;
 }
 function options(r){
  const pool=Object.keys(gifts).filter(k=>(r.boons[k]||0)<gifts[k][3]);
  const supply=r.road==='pack'&&r.stage==='loot'?pool.filter(k=>gifts[k][3]-(r.boons[k]||0)>=2):pool;
- return sample(supply.length?supply:pool,3,rng(r.seed^(r.stage==='bonus'?2322:491)));
+ const seed=r.seed^(r.stage==='bonus'?2322:491)^(r.rerolled?31415:0);
+ const random=rng(seed);
+ const valid=supply.length?supply:pool, fresh=valid.filter(k=>!r.skip?.includes(k));
+ const candidates=fresh.length>=3?fresh:valid;
+ const picks=sample(candidates,3,random);
+ const combos=candidates.filter(k=>!r.boons[k]&&twin(r,k));
+ if(combos.length&&random()<.58&&!picks.some(k=>combos.includes(k)))picks[picks.length-1]=sample(combos,1,random)[0];
+ return picks;
+}
+function reroll(r){
+ if(r.roll===false||r.stage!=='loot'||!canRoll(r))return false;
+ r.skip=options(r);r.roll=false;r.rerolled=true;
+ return true;
+}
+function canRoll(r){
+ if(r.roll===false||r.stage!=='loot')return false;
+ const n=Object.keys(gifts).filter(k=>gifts[k][3]-(r.boons[k]||0)>=(r.road==='pack'?2:1)).length;
+ return n>=6;
 }
 function gain(m,r,k){
  let n=Math.min(gifts[k][3]-(r.boons[k]||0),r.road==='pack'&&r.stage==='loot'?2:1);
  r.boons[k]=(r.boons[k]||0)+n;
  if(k==='heart')r.hp=Math.min(maxLife(m,r),r.hp+35*n);
  if(k==='fortune')r.coins+=65*n;
+ if(r.stage==='loot'&&r.road==='pack'&&n===1)m.bank+=15;
 }
 function restart(m){
  const old=m.run, r=m.checkpoint?structuredClone(m.checkpoint):startRun(m);
@@ -136,18 +176,22 @@ function restart(m){
 }
 function enter(m,r,key){
  const checkpoint=r.floor%10===0;
- r.floor++;r.seed=randomSeed();r.road=key;r.stage='ready';r.bought=[];delete r.rewards;
- if(checkpoint){r.stage='intro';r.saved=false;r.hp=maxLife(m,r);m.checkpoint=structuredClone(r)}
+ r.floor++;r.seed=randomSeed();r.road=key;r.stage='ready';r.bought=[];delete r.rewards;delete r.skip;delete r.rerolled;
+ if(checkpoint){r.stage='intro';r.roll=true;r.saved=false;r.hp=maxLife(m,r);m.checkpoint=structuredClone(r)}
 }
 function settle(m,r,fight){
  r.extra=fight.extra;r.saved=fight.saved;
  const old=m.best, boss=r.road==='boss',flawless=!fight.hits;
- const coins=fight.money+16+5*m.talents[3]+9*(r.boons.fortune||0)+(r.road==='coin'?45:0)+(flawless?10:0);
- const crystal=3+Math.floor(fight.kills/3)+(boss?32:0)+(flawless?2:0)+({jewel:12,duel:15,storm:8}[r.road]||0);
+ const chest=!!fight.treasure;
+ const coins=fight.money+(chest?40:0)+16+5*m.talents[3]+9*(r.boons.fortune||0)+(r.road==='coin'?45:0)+(flawless?10:0);
+ const crystal=3+(chest?12:0)+Math.floor(fight.kills/3)+(boss?32:0)+(flawless?2:0)+({jewel:12,duel:15,storm:8,idols:10}[r.road]||0);
+ m.comboBest=Math.max(m.comboBest||0,fight.bestChain||0);
+ m.perfects=(m.perfects||0)+(fight.perfects||0);
+ if(chest)m.chests=(m.chests||0)+1;
  m.bank+=crystal;m.kills+=fight.kills;if(boss)m.bosses++;if(flawless)m.flawless++;
  m.best=Math.max(m.best,r.floor);r.kills+=fight.kills;r.rage=Math.floor(fight.p.rage);r.coins+=coins;r.seconds+=Math.floor(fight.t);
  r.hp=Math.min(maxLife(m,r),Math.ceil(fight.p.hp)+5+3*(r.boons.heal||0)+(r.road==='blood'?30:0));
- r.rewards={crystal,coins,flawless,skin:costumes.findIndex(s=>s[1]>old&&s[1]<=m.best)};
+ r.rewards={crystal,coins,flawless,chest,perfect:fight.perfects||0,chain:fight.bestChain||0,skin:costumes.findIndex(s=>s[1]>old&&s[1]<=m.best)};
  if(boss){r.stage='story';if(r.floor===60)m.wins++}
  else r.stage='loot';
 }

@@ -53,6 +53,10 @@ const paths={
 const svg=n=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="'+(n==='paw'||n==='play'||n==='pause'?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[n]+'"/></svg>';
 function sprite(k,i,c=''){
   if(k==='heroes'&&i>=16){k='extra';i-=16}
+  if(k==='treats'){
+    const [x,y,w,h]=cuts[i],sx=1254/w*100,sy=1254/h*100;
+    return '<span class="sprite '+c+'" style="background-image:url(art/treats.webp);background-size:'+sx+'% '+sy+'%;background-position:'+(100*x/(1254-w))+'% '+(100*y/(1254-h))+'%;aspect-ratio:'+w+'/'+h+'"></span>';
+  }
   const [col,row]=grids[k];
   return '<span class="sprite '+c+'" style="background-image:url(art/'+k+'.webp);background-size:'+col*100+'% '+row*100+'%;background-position:'+(i%col*100/(col-1))+'% '+Math.floor(i/col)*100/(row-1)+'%"></span>';
 }
@@ -102,18 +106,19 @@ function home(){
     ribbon('start',svg('play')+(r?'Folytatás':meta.wins?'Új kihívás':'Kaland indítása'),'mainplay')+
     menuBtn('forge','sword','Fegyvertár')+menuBtn('looks','paw','Skinek')+menuBtn('journal','book','Krónika')+
     '</nav>';
-  view('home',menu+'<div class="bottom">'+btn('help',svg('help')+'Irányítás','keyhelp')+(r?'<span class="progress">'+r.floor+'. terem &nbsp; ◆ &nbsp; '+realms[realmOf(r.floor)][0]+'</span>':'')+'</div>');
+  const race=btn('sprint',sprite('treats',1,'ball')+'<span>Égi apport<small>'+(meta.record?'Rekord • '+meta.record+' tárgy':'Rekordpróba • 45 mp')+'</small>','sprint');
+  view('home',menu+race+'<div class="bottom">'+btn('help',svg('help')+'Irányítás','keyhelp')+(r?'<span class="progress">'+r.floor+'. terem &nbsp; ◆ &nbsp; '+realms[realmOf(r.floor)][0]+'</span>':'')+'</div>');
   if(!canSave)toast('A böngészőben nem érhető el mentés.',3500);
 }
 function help(){
   const row=(text,name,desc)=>'<li><kbd>'+text+'</kbd><span><b>'+name+'</b>'+desc+'</span></li>';
   const list=row(touch?'Bal kar':'W A S D','Mozgás','A nyilak is működnek.')+
     row(touch?'Fegyver':'Bal klikk / J','Támadás','Nyomva tartva hármas kombó. Célzás a legközelebbi ellenfélre.')+
-    row(touch?'Csizma':'Szóköz','Kitérés','Az irányodba ugorhatsz, rövid ideig sérthetetlenül.')+
+    row(touch?'Csizma':'Szóköz','Kitérés','Találat előtt ugorj! A pontos kitérés után a következő találat duplán sebez.')+
     row(touch?'Mancs':'Jobb klikk / K','Hangrobbanás','Ellöki a közeli ellenfeleket és semlegesíti a lövedékeket.')+
     row(touch?'Villám':'Q / L','Villámvihar','Ha a sárga sáv megtelt, három villámcsapás ér minden ellenfelet.')+
     row(touch?'Szünet':'Esc / P','Szünet','A beállításokban automatikus támadás és könnyítés is van.');
-  view('help',frame(heading('Gyors útmutató','Irányítás')+'<ul class="guide">'+list+'</ul>'+note('A piros terület veszélyt jelez. Az urnák kincset rejtenek. Az aranyat a vándorárusnál, a kristályt a fegyvertárban költheted el.')+actions(ribbon('back','Értem'))));
+  view('help',frame(heading('Gyors útmutató','Irányítás')+'<ul class="guide">'+list+'</ul>'+note('Öt találatonként +5% fegyversebzést kapsz, legfeljebb +15%-ot. A sorozat megszakad, ha eltalálnak vagy 2,35 mp-ig nem találsz célba.')+actions(ribbon('back','Értem'))));
 }
 function settings(){
   const rows=[['sound','Hangeffektek'],['music','Zene'],['shake','Képremegés találatkor'],['auto','Automatikus támadás'],['assist','Könnyített harc']];
@@ -121,7 +126,7 @@ function settings(){
 }
 function journal(){
   let list=realms.map((z,i)=>'<div class="realm '+(meta.best>=(i+1)*10?'done':meta.best>=i*10?'now':'future')+'">'+sprite('bosses',i)+'<div><small>'+roman[i]+' · '+(i*10+1)+'–'+(i*10+10)+'. terem</small><h3>'+z[0]+'</h3><span>'+z[1]+'</span></div>'+svg(meta.best>=(i+1)*10?'check':meta.best>=i*10?'sword':'lock')+'</div>').join('');
-  view('journal',frame(heading('A hat pecsét','Krónika')+'<div class="realms">'+list+'</div><div class="stats">'+[['Legjobb terem',meta.best],['Legyőzött ellenfél',meta.kills],['Hibátlan terem',meta.flawless],['Vereség',meta.deaths],['Győzelem',meta.wins]].map(([k,v])=>'<span><b>'+v+'</b>'+k+'</span>').join('')+'</div>'+actions(ribbon('back','Vissza'))));
+  view('journal',frame(heading('A hat pecsét','Krónika')+'<div class="realms">'+list+'</div><div class="stats">'+[['Legjobb terem',meta.best],['Legyőzött ellenfél',meta.kills],['Hibátlan terem',meta.flawless],['Vereség',meta.deaths],['Legjobb sorozat',meta.comboBest||0],['Pontos kitérés',meta.perfects||0],['Ládák',meta.chests||0],['Győzelem',meta.wins]].map(([k,v])=>'<span><b>'+v+'</b>'+k+'</span>').join('')+'</div>'+actions(ribbon('back','Vissza'))));
 }
 function looks(){
   const cards=costumes.map(([name,req,t],i)=>{
@@ -164,6 +169,27 @@ function buy(){
   }
   sound('pickup');save();forge();
 }
+function sprintMenu(){
+  battle=null;texture('haven');
+  const best=meta.record||0;
+  const left='<div class="sprintBadge">'+sprite('treats',3,'bedArt')+sprite('treats',0,'slipperArt')+sprite('treats',1,'ballArt')+sprite('treats',2,'boneArt')+'</div>';
+  const info=heading('Rekordpróba &nbsp; ◆ &nbsp; 45 mp','Égi apport')+
+    '<p>Máté papucsa megint eltűnt. Hozz vissza minél több tárgyat, mielőtt észreveszi!</p>'+
+    note('Fuss a tárgyhoz, majd kövesd a nyilat a piros fekhelyig. Ha felveszel valamit, újra kitérhetsz. Az ellenfelek közben támadnak.')+
+    note('A próba külön fut. A kalandod mentése érintetlen marad.')+
+    '<b class="newskin">Egyéni rekord &nbsp; ◆ &nbsp; '+best+' tárgy</b>'+
+    actions(ribbon('race','Indítás')+btn('home','Vissza','textbtn'));
+  view('sprint',frame(two(left,info),'storyframe'));
+}
+function sprintEnd(){
+  const f=battle,score=f.delivered,record=score>(meta.record||0);
+  meta.record=Math.max(meta.record||0,score);save();
+  const left=sprite('treats',record?8:5,'heroart');
+  const info=heading(record?'Új egyéni rekord':f.finished==='lost'?'Elfogyott az életerőd':'Lejárt az idő','Égi apport')+
+    '<p>Hazavitt tárgyak &nbsp; <b>'+score+'</b></p>'+note('Rekordod '+meta.record+' tárgy. '+f.perfects+' pontos kitérés és '+f.kills+' legyőzött ellenfél.')+
+    actions(ribbon('race','Még egyszer')+btn('home','Főmenü','textbtn'));
+  view('result',frame(two(left,info),'storyframe'));
+}
 function intro(){
   const r=meta.run,z=realmOf(r.floor),zone=realms[z];
   let info=heading(roman[z]+'. birodalom &nbsp; ◆ &nbsp; '+r.floor+'. terem',zone[0])+
@@ -183,41 +209,62 @@ function loot(){
   const r=meta.run,rr=r.rewards,bonus=r.stage==='bonus';
   const picks=options(r).map(k=>{
     const a=gifts[k],level=r.boons[k]||0,extra=Math.min(a[3]-level,!bonus&&r.road==='pack'?2:1);
-    return btn('bless-'+k,item(a[0],'reward')+label(level?level+'. → '+Math.min(level+extra,a[3])+'. szint':extra>1?'Dupla áldás':'Új áldás')+'<h3>'+a[1]+'</h3>'+note(a[2]),'card gift');
+    const duo=!level&&twin(r,k);
+    const hint=duo?'<div class="pair"><b>◆ '+duo[2]+'</b> '+duo[3]+'</div>':'';
+    return btn('bless-'+k,item(a[0],'reward')+label(level?level+'. → '+(level+extra)+'. szint':extra>1?'Dupla áldás':'Új áldás')+
+      '<h3>'+a[1]+'</h3>'+note(a[2])+(r.road==='pack'&&!bonus&&extra===1?'<b>+15 kristály</b>':'')+hint,'card gift boon'+(duo?' paired':''),'style="--pair:'+(duo?duo[4]:'#85dec7')+'"');
   }).join('');
   let result=bonus?'Az árus ajándéka':r.floor+'. terem &nbsp; ◆ &nbsp; '+(rr.flawless?'Hibátlan győzelem':'Győzelem');
-  view(r.stage,frame(heading(result,'Válassz áldást!')+'<div class="cards">'+(picks||ribbon('rest','Minden áldás a tiéd'))+'</div>'+
-    (bonus?'':'<div class="prize">'+coin('+'+rr.coins)+gem('+'+rr.crystal)+'<span>'+item(8)+r.hp+' / '+maxLife(meta,r)+'</span>'+(rr.skin>0?'<b class="newskin">Új skin • '+costumes[rr.skin][0]+'</b>':'')+'</div>')));
+  const roll=canRoll(r)?btn('roll','Új kínálat · 1 / világ','textbtn reroll','title="Birodalmanként egy ingyenes újrasorsolás"'):'';
+  const stat=(rr.chain>=3?' · '+rr.chain+'× sorozat':'')+(rr.perfect?' · '+rr.perfect+' pontos kitérés':'');
+  if(!bonus&&stat)result+=stat;
+  view(r.stage,frame(heading(result,picks?'Válassz áldást!':'Minden áldás a tiéd')+
+    '<div class="cards">'+(picks||ribbon('rest','Tovább'))+'</div>'+
+    (bonus?'':'<div class="prize">'+(rr.chest?sprite('treats',8,'boxIcon'):'')+coin('+'+rr.coins)+gem('+'+rr.crystal)+'<span>'+item(8)+r.hp+' / '+maxLife(meta,r)+'</span>'+(rr.skin>0?'<b class="newskin">Új skin • '+costumes[rr.skin][0]+'</b>':'')+roll+'</div>'),'prizes'));
+}
+function pathStrip(r){
+  const n=roomOf(r.floor+1);
+  return '<div class="trail" aria-label="Következő terem '+n+' / 10">'+Array.from({length:10},(_,i)=>{
+    const x=i+1;
+    const icon=x===10?sprite('bosses',realmOf(r.floor+1)):x===5?item(1):x===7?item(15):x===2?sprite('treats',0):String(x);
+    return '<i class="'+(x<n?'done':x===n?'current':'')+'">'+(x<n?svg('check'):icon)+'</i>';
+  }).join('')+'</div>';
 }
 function choice(){
   const r=meta.run,list=nextRoads(r),z=realmOf(r.floor+1);
   const html=list.map(k=>{
     const [name,id,desc]=roads[k],boss=k==='boss';
-    return btn('road-'+k,(boss?sprite('bosses',z,'reward'):item(id,'reward'))+'<h3>'+(boss?realms[z][1]:name)+'</h3>'+note(desc)+'<strong>'+(boss?'Kihívás':'Belépés')+' ›</strong>','card gift');
+    const icon=boss?sprite('bosses',z,'reward'):k==='fetch'||k==='idols'?sprite('treats',id,'reward'):item(id,'reward');
+    const plus=k==='fetch'?'<b>'+trophyTime(z)+' mp alatt +40 arany és 12 kristály</b>':'';
+    const bossHint=['A roham elől oldalra térj ki.','Maradj mozgásban, amikor gyökerek törnek elő.','A földrengés körei között keress rést.','Az ugrása után fuss ki a körből.','A lila villámokat vezesd a sárkányra.','Az átokgyűrű közepe biztonságos.'][z];
+    return btn('road-'+k,icon+'<h3>'+(boss?realms[z][1]:name)+'</h3>'+note(boss?bossHint:desc)+plus+'<strong>'+(boss?'Kihívás':'Belépés')+' ›</strong>','card gift road '+k);
+
   }).join('');
   const visit=[3,6,9].includes(roomOf(r.floor));
-  view('choice',frame(heading((r.floor+1)+'. terem &nbsp; ◆ &nbsp; '+realms[z][0],list.length>1?'Merre tovább?':roads[list[0]][0])+
+  view('choice',frame(heading((r.floor+1)+'. terem &nbsp; ◆ &nbsp; '+realms[z][0],list.length>1?'Merre tovább?':roads[list[0]][0])+pathStrip(r)+
     '<div class="cards">'+html+'</div>'+actions((visit?ribbon('shop','Vándorárus'):'')+coin(r.coins)+gem(meta.bank)+btn('forge','Fegyvertár','textbtn')+btn('looks','Skinek','textbtn'))));
 }
 function tale(){
   const r=meta.run,t=tales[realmOf(r.floor)];
   const buttons=[0,1].map(i=>{
     const j=i*3+2,k=t[8+i]==='storm'?'power':t[8+i],full=gifts[k]&&r.boons[k]>=gifts[k][3];
-    return btn('tale-'+i,item(t[j],'reward')+'<h3>'+t[j+1]+'</h3>'+note(full?(k==='power'?'Teljes vihartöltés és ':'')+'+30 kristály':t[j+2]),'card gift');
+    const capped=r.extra>=2&&(k==='life'||k==='extra');
+    const text=capped?(k==='life'?'Teljes gyógyulás és ':'')+'+30 kristály':full?(k==='power'?'Teljes vihartöltés és ':'')+'+30 kristály':t[j+2];
+    return btn('tale-'+i,item(t[j],'reward')+'<h3>'+t[j+1]+'</h3>'+note(text),'card gift');
   });
   view('tale',frame(heading('Útközben &nbsp; ◆ &nbsp; '+realms[realmOf(r.floor)][0],t[0])+note(t[1])+'<div class="cards">'+buttons.join('')+'</div>'));
 }
 function shop(){
   let r=meta.run;
   const cards=market.map(([id,n,d,c],i)=>{
-    const sold=r.bought?.includes(i),full=(i===0&&r.hp===maxLife(meta,r))||(i===2&&!options(r).length);
-    return btn('trade-'+i,item(id,'reward')+'<h3>'+n+'</h3>'+note(d)+'<strong>'+(sold?'Elkelt':full?(i===0?'Teljes élet':'Minden áldás megvan'):coin(c))+'</strong>','card gift',sold||full||c>r.coins?'disabled':'');
+    const sold=r.bought?.includes(i),full=(i===0&&r.hp===maxLife(meta,r))||(i===2&&!options(r).length)||(i===3&&r.extra>=2);
+    return btn('trade-'+i,item(id,'reward')+'<h3>'+n+'</h3>'+note(d)+'<strong>'+(sold?'Elkelt':full?(i===0?'Teljes élet':i===3?'Van két csengőd':'Minden áldás megvan'):coin(c))+'</strong>','card gift',sold||full||c>r.coins?'disabled':'');
   }).join('');
-  view('shop',frame(heading('Pihenő &nbsp; ◆ &nbsp; '+r.hp+' / '+maxLife(meta,r)+' élet','Vándorárus')+'<div class="cards market">'+cards+'</div>'+actions(coin(r.coins)+gem(meta.bank)+ribbon('leave','A kapuhoz'))));
+  view('shop',frame('<header class="fox">'+sprite('treats',6,'foxArt')+'<div>'+heading(r.hp+' / '+maxLife(meta,r)+' élet &nbsp; ◆ &nbsp; '+r.extra+' csengő','Róka Rudi boltja')+'</div></header>'+'<div class="cards market">'+cards+'</div>'+actions(coin(r.coins)+gem(meta.bank)+ribbon('leave','A kapuhoz'))));
 }
 function trade(i){
   const r=meta.run;r.bought??=[];
-  if(r.bought.includes(i)||r.coins<market[i][3]||(i===2&&!options(r).length))return;
+  if(r.bought.includes(i)||r.coins<market[i][3]||(i===2&&!options(r).length)||(i===3&&r.extra>=2))return;
   r.bought.push(i);r.coins-=market[i][3];sound('pickup');
   if(i===0)r.hp=Math.min(maxLife(meta,r),r.hp+50);
   if(i===1)meta.bank+=15;
@@ -233,11 +280,17 @@ function lost(){
 }
 function pause(){
   if(!battle)return home();
-  const r=meta.run;
+  const r=battle.r;
+  if(battle.practice){
+    view('pause',frame(heading('Égi apport','Szünet')+note(battle.delivered+' hazavitt tárgy. A folytatással tovább fut az idő.')+
+      actions(ribbon('resume','Folytatás')+btn('home','Kilépés','textbtn')),'narrow'));
+    return;
+  }
+  const duo=activeDuos(r).map(d=>'<b style="color:'+d[4]+'">'+d[2]+'</b>').join(' &nbsp; ');
   view('pause',frame(heading(r.floor+'. terem &nbsp; ◆ &nbsp; '+realms[realmOf(r.floor)][0],'Szünet')+
     '<div class="summary">'+item(meta.weapon)+weapons[meta.weapon][0]+coin(r.coins)+gem(meta.bank)+'</div>'+
     '<div class="blessings">'+(Object.entries(r.boons).map(([k,l])=>'<span title="'+gifts[k][2]+'">'+item(gifts[k][0])+gifts[k][1]+' '+l+'</span>').join('')||'A terem végén választhatsz áldást.')+'</div>'+
-    note(realmRules[realmOf(r.floor)])+note('A főmenüből a jelenlegi terem elejétől folytathatod.')+actions(ribbon('resume','Folytatás')+btn('help','Irányítás','textbtn')+btn('settings','Beállítások','textbtn')+btn('home','Főmenü','textbtn')),'pause'));
+    (duo?'<div class="duoList">'+duo+'</div>':'')+note(battle.fetching?roads.fetch[2]:battle.totems?roads.idols[2]:realmRules[realmOf(r.floor)])+note('A főmenüből a jelenlegi terem elejétől folytathatod.')+actions(ribbon('resume','Folytatás')+btn('help','Irányítás','textbtn')+btn('settings','Beállítások','textbtn')+btn('home','Főmenü','textbtn')),'pause'));
 }
 function resumeStage(){
   const r=meta.run;
@@ -258,15 +311,15 @@ function goBack(){
   if(returnTo==='home')return home();
   resumeStage();
 }
-function startBattle(){
-  const r=meta.run;r.stage='ready';save();
-  const im=texture('arena'+realmOf(r.floor));
-  const needed=[im,art.fiends,meta.skin<4?art.heroes:texture('extra'),art.props,art.items,art.bosses];
+function startBattle(r=meta.run){
+  r.stage='ready';if(r.road!=='race')save();
+  const im=texture(arenaKey(r));
+  const needed=[im,art.treats,art.fiends,meta.skin<4?art.heroes:texture('extra'),art.props,art.items,art.bosses];
   if(!needed.every(ready)){
     const id=++artWait;
     view('load','<h2>A kapu megnyílik…</h2>');
     Promise.all(needed.map(x=>x.decode())).then(()=>{
-      if(id===artWait)startBattle();
+      if(id===artWait)startBattle(r);
     }).catch(()=>{
       if(id!==artWait)return;
       for(const [k,v] of Object.entries(art))if(!ready(v)){delete art[k];texture(k)}
@@ -274,21 +327,24 @@ function startBattle(){
     });return;
   }
   battle=new Battle(meta,r,sound);makeHud();resume();
-  if(r.floor===1&&r.falls===0)toast(touch?'Bal kar • mozgás     Kard • támadás     Csizma • kitérés':'WASD  •  Mozgás      Bal klikk  •  Támadás      Szóköz  •  Kitérés',3400);
-  else if(r.road==='defense')toast('Tarts ki 35 másodpercig!',2000);
+  if(battle.fetching)toast('Vedd fel a tárgyat, és vidd a fekhelyre!',2300);
+  else if(battle.totems)toast('Pusztítsd el a három lila obeliszket!',2600);
+  else if(r.floor===1&&r.falls===0)toast(touch?'Bal kar • mozgás     Kard • támadás     Csizma • kitérés':'WASD  •  Mozgás      Bal klikk  •  Támadás      Szóköz  •  Kitérés',3400);
+  else if(r.road==='defense')toast('Keress arany mancsokat! Mancsonként −5 mp.',2600);
   else if(!battle.boss)toast(roads[r.road][0],1250);
 }
 function resume(){
   view('battle');resizeBoard();paint(battle);refreshHud();last=performance.now();accum=0;
 }
 function makeHud(){
-  const f=battle,r=meta.run,z=f.zone;
+  const f=battle,r=f.r,z=f.zone;
   const control=(k,g,n,kbd)=>'<button aria-label="'+n+'" title="'+n+'" class="skill '+k+'" data-key="'+k+'">'+g+'<span class="cool"></span><kbd>'+kbd+'</kbd></button>';
   hud.innerHTML='<div class="status">'+sprite('heroes',meta.skin*4,'portrait')+
     '<div class="vitals"><div class="life"><i id="hp"></i><b id="hpval"></b></div><div class="rage"><i id="power"></i></div></div></div>'+
-    '<div class="location"><small>'+roman[z]+' &nbsp; ◆ &nbsp; '+r.floor+'. terem</small><h3>'+(f.boss?realms[z][1]:realms[z][0])+'</h3>'+
+    '<div class="location"><small>'+(f.practice?'Rekordpróba':roman[z]+' &nbsp; ◆ &nbsp; '+r.floor+'. terem')+'</small><h3>'+(f.boss?realms[z][1]:f.fetching?'Égi apport':f.totems?roads.idols[0]:realms[z][0])+'</h3>'+ 
     (f.boss?'<div class="bossLife"><i id="bossHp"></i></div>':'<b id="waves"></b>')+'</div>'+
-    '<div class="wallet">'+coin('<b id="money"></b>')+gem(meta.bank)+'</div>'+
+    '<div class="wallet">'+(f.practice?sprite('treats',5,'recordIcon')+'<b>Rekord &nbsp; '+(meta.record||0)+'</b>':coin('<b id="money"></b>')+gem(meta.bank))+'</div>'+
+    '<div class="streak" id="streak" hidden></div><div class="shout" id="shout" hidden></div><div class="resurrections" id="revives"></div>'+ 
     '<div id="joystick"><div id="nub"></div></div>'+
     '<div class="skills">'+control('dash',item(12),'Kitérés','Szóköz')+control('bark',svg('paw'),'Ugatás','K')+control('ult',item(9),'Villámvihar','Q')+control('atk',item(f.weapon),'Támadás','J')+'</div>';
   for(const el of hud.querySelectorAll('.skill')){
@@ -308,9 +364,28 @@ function refreshHud(){
   byId('hp').style.width=100*p.hp/f.cap+'%';
   byId('power').style.width=p.rage+'%';
   byId('hpval').textContent=Math.ceil(p.hp)+' / '+f.cap+(p.shield>0?'  +'+Math.round(p.shield):'');
-  byId('money').textContent=meta.run.coins+f.money;
+  if(!f.practice)byId('money').textContent=f.r.coins+f.money;
+  const revives=f.extra+(meta.talents[4]&&!f.saved?1:0);
+  byId('revives').textContent=revives?'♥ '+revives+' feltámadás':'';
+  const streak=byId('streak');
+  streak.hidden=f.chain<2;
+  if(!streak.hidden){
+    const plus=Math.round(f.chainBonus()*100);
+    streak.textContent=f.chain+'×'+(plus?'  +'+plus+'%':' sorozat');
+    streak.style.setProperty('--left',100*f.chainT/2.35+'%');
+  }
+  const shout=byId('shout');
+  const msg=f.clear?(f.treasure?'Kincsesláda!':f.boss?'Pecsét megszerezve!':''):f.signal>0?'Dühroham!':f.counter>0?'Pontos kitérés  ·  dupla sebzés':p.rage>=100?(touch?'Villámvihar kész':'Q  ·  Villámvihar kész'):'';
+  shout.hidden=!msg;shout.classList.toggle('danger',f.signal>0);shout.textContent=msg;
   if(f.boss)byId('bossHp').style.width=Math.max(0,100*f.boss.hp/f.boss.max)+'%';
-  else byId('waves').textContent=meta.run.road==='defense'?'Tarts ki!   '+Math.max(0,Math.ceil(35-f.t))+' mp':f.wave+' / '+f.maxWave+'   hullám';
+  else{
+    let label=f.wave+' / '+f.maxWave+'   hullám';
+    if(f.r.road==='defense')label=Math.max(0,Math.ceil(f.countdown))+' mp  ◆  '+f.paws+' / 3 mancs';
+    if(f.totems)label='Obeliszk  '+(3-f.foes.filter(e=>e.idol).length)+' / 3';
+    if(f.fetching&&f.clear)label=f.delivered+' hazavitt tárgy';
+    else if(f.fetching)label=f.delivered+(f.practice?' tárgy':' / 3')+'  ◆  '+(f.carry?'Irány a fekhely!':'Vedd fel!')+(f.limit>f.t?'  ◆  '+Math.ceil(f.limit-f.t)+' mp':'');
+    byId('waves').textContent=label;
+  }
   for(const k of ['dash','bark','ult']){
     const el=hud.querySelector('.'+k),cool=el.querySelector('.cool');
     const t=k==='ult'?(100-p.rage):p[k+'CD'],full=k==='ult'?100:k==='dash'?f.dashTime:f.barkTime;
@@ -345,6 +420,14 @@ function action(cmd){
     case 'looks':returnTo=mode;skinPage=Math.floor(meta.skin/4);looks();break;
     case 'page':skinPage=i;looks();break;
     case 'skin':if(meta.best>=costumes[i][1]){meta.skin=i;save();sound('bark',.31);looks()}break;
+    case 'sprint':sprintMenu();break;
+    case 'race':{
+      if(touch&&!demoPhone&&!document.fullscreenElement&&document.fullscreenEnabled)toggleFull();
+      const challenge=startRun(meta);
+      challenge.road='race';challenge.cycle=0;challenge.seed=74801;
+      startBattle(challenge);break;
+    }
+    case 'roll':if(reroll(r)){save();loot()}break;
     case 'start':
       if(!r){meta.run=startRun(meta);meta.checkpoint=null;save()}
       resumeStage();break;
@@ -360,6 +443,7 @@ function action(cmd){
       break;
     case 'rest':case 'bless':
       if(a==='bless')gain(meta,r,k);
+      delete r.skip;delete r.rerolled;
       r.stage=r.stage==='bonus'||[3,6,9].includes(roomOf(r.floor))?'shop':roomOf(r.floor)===4?'tale':'choice';
       sound('pickup',.43);save();resumeStage();break;
     case 'shop':r.stage='shop';save();shop();break;
@@ -465,7 +549,8 @@ function frameLoop(now){
     }
     paint(battle);
     if(now-lastHud>=50){refreshHud();lastHud=now}
-    if(battle.finished==='lost'){
+    if(battle.finished&&battle.practice){sprintEnd()}
+    else if(battle.finished==='lost'){
       meta.run.stage='lost';meta.run.seconds+=Math.floor(battle.t);save();lost();
     }else if(battle.finished==='win'){
       settle(meta,meta.run,battle);save();resumeStage();

@@ -280,3 +280,82 @@ footer,.prize,.summary{display:flex;align-items:center;justify-content:center;ga
 @media (max-aspect-ratio:3/2) and (orientation:landscape){
   #stage[data-mode=home]{background:linear-gradient(180deg,#07141a,#010609 8%,#ad8746 8.86%,#020a0a 9%,#020a0a 91%,#ad8746 91.14%,#010609 92%,#07141a)}
 }
+
+/* Égi apport, a kapuk és a páros áldások */
+.sprint{position:absolute;right:max(3.2rem,var(--safeR));bottom:max(2.1rem,env(safe-area-inset-bottom));display:flex;gap:.88rem;text-align:left;padding:.65rem 2rem .65rem 1rem;background:linear-gradient(100deg,#123b3bf5,#051620ed);border:1px solid #dcb376;border-radius:4rem .24rem .24rem 4rem;box-shadow:0 0 0 .24rem #020e14c7,0 .4rem 1.15rem #020a10bf}
+.sprint>span:last-child{font:700 2.03rem Antiqua,Georgia,serif;color:#ffefbd;line-height:1.04}
+.sprint small{display:block;color:#9ce4d9;font-size:.81rem;line-height:1.5}
+.sprint:hover{filter:brightness(1.22)}
+.sprint .ball{width:3.85rem;filter:drop-shadow(.18rem .25rem .25rem #0008)}
+.sprintBadge{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.sprintBadge .sprite{position:absolute;filter:drop-shadow(.14rem .55rem .45rem #0007)}
+.bedArt{width:85%;bottom:8%}
+.slipperArt{width:44%;left:0;top:17%;transform:rotate(-26deg)}
+.ballArt{width:27%;top:5%;left:40%}
+.boneArt{width:44%;right:2%;top:24%;transform:rotate(6deg)}
+#stage[data-mode=sprint] #cover,#stage[data-mode=result] #cover{background-image:url(art/haven.webp)}
+.fox{display:flex;align-items:center;justify-content:center;gap:2rem}
+.fox .foxArt{width:7rem}
+.fox h2{margin-top:.22rem}
+.fox .eyebrow{white-space:nowrap}
+.trail{display:flex;align-items:center;gap:1.64rem;position:relative;isolation:isolate}
+.trail:before{content:'';position:absolute;left:1.5rem;right:1.5rem;top:50%;border-top:1px solid #946f41;z-index:-1}
+.trail i{font:700 1.3rem Georgia,serif;color:#d4cbad;display:grid;place-items:center;border:1px solid #b0915a80;border-radius:50%;width:2.68rem;aspect-ratio:1;background:#0b1b20}
+.trail i.done{border-color:var(--sea);color:var(--sea);background:#143a3e}
+.trail i.current{color:#fff3cb;border-color:#ffe5a7;background:#99251c;box-shadow:0 0 0 .21rem #150e0b,0 0 0 .32rem #e3b15b,0 0 1.6rem #ffa2446e}
+.trail svg{width:1.3rem}
+.trail .sprite{width:2.1rem}
+.road .reward{height:7.8rem;max-width:8rem;width:auto}
+.road b{font-size:1.03rem;color:#ffe091;line-height:1.27}
+.road.fetch{background:radial-gradient(ellipse at 50% 20%,#2b605899,#111728f9 69%),url(art/haven.webp) center/cover}
+.road.idols{background:radial-gradient(ellipse at 50% 12%,#5f2966a1,transparent 71%),linear-gradient(180deg,#0d1826,#11121e)}
+.boon.paired{background:radial-gradient(ellipse at 50% 16%,color-mix(in srgb,var(--pair) 19%,transparent),transparent 75%),#0a1a1f;border-color:var(--pair);box-shadow:inset 0 0 0 .25rem #0a161c,inset 0 0 0 .32rem color-mix(in srgb,var(--pair) 46%,transparent),0 0 1.48rem #e6b96216}
+.pair{font-size:1.1rem;line-height:1.33;margin-top:auto;padding-top:.61rem;border-top:1px solid #ede1bd54;color:#fff4d0}
+.pair b{color:var(--pair);display:block;text-transform:uppercase;letter-spacing:.065em;margin-bottom:.14rem}
+.duoList{font-size:1.27rem}
+.prize .boxIcon{width:3.5rem}
+.reroll{background:#17363d;border:1px solid #5b998f;padding:.5rem 1.1rem;min-height:3.3rem;color:#85ecdc;font-size:1.52rem}
+.prize .newskin{max-width:15rem;white-space:normal}
+.stats{gap:1.9rem}
+.trail .current .sprite{filter:drop-shadow(0 0 .55rem #ffc05c)}
+.streak,.shout,.resurrections{position:absolute;pointer-events:none;white-space:nowrap;color:#ffe3a2;text-shadow:0 1px 3px #010909,0 1px 6px black;font:bold 1.5rem Georgia,serif;background:linear-gradient(90deg,transparent,#051619e8 11%,#051419e8 89%,transparent);padding:.33rem 1.42rem}
+.streak{top:max(6.23rem,calc(env(safe-area-inset-top) + 4.5rem));right:calc(var(--safeR) + 5.85rem);text-align:center;min-width:11rem}
+.streak:after{content:'';display:block;margin:.19rem 0 0;background:linear-gradient(90deg,#ff8343,#ffe499);height:.24rem;width:var(--left)}
+.resurrections{top:calc(7.05rem + env(safe-area-inset-top));left:calc(var(--safeL) + 1.33rem);font:700 1.04rem Arial,sans-serif;color:#ffb5ab}
+.resurrections:empty{display:none}
+.shout{bottom:4.7%;left:50%;transform:translateX(-50%);color:#fff4bb;font:700 1.81rem Antiqua,Georgia,serif;letter-spacing:.024em;padding:.6rem 3rem;background:linear-gradient(90deg,transparent,#144453ed 17%,#0a2d37ed 83%,transparent)}
+.shout.danger{bottom:auto;top:14%;background:linear-gradient(90deg,transparent,#660d1bed 20%,#610d19ed 80%,transparent);color:#ffe8b1}
+.wallet .recordIcon{width:3.4rem}
+.bossLife:after{content:'';position:absolute;left:50%;top:0;bottom:0;width:.16rem;background:#fff0cb}
+body:has(#notice.show) .shout:not(.danger){visibility:hidden}
+#stage[data-mode=choice] .frame,#stage[data-mode=shop] .frame,.frame.prizes{padding-top:2.24rem;padding-bottom:2.24rem;gap:1.1rem}
+@media(max-width:980px),(max-height:490px){
+  .sprint small{font-size:1.07rem}
+  .sprint .ball{width:4.4rem}
+  .sprint>span:last-child{font-size:2.4rem}
+  .frame.prizes{width:90rem}
+  .frame.prizes .card{max-width:27rem;padding:1.42rem 1.14rem;gap:.7rem}
+  .frame.prizes .card .reward{width:5.82rem}
+  .frame.prizes .note,.frame.prizes .pair,.road b{font-size:1.39rem;line-height:1.28}
+  .frame.prizes .pair b{font-size:1.34rem}
+  .prize{gap:1.4rem}
+  .frame.prizes .prize .newskin{font-size:1.06rem}
+  .shout{font-size:2rem;max-width:53vw;bottom:3.2%}
+  .streak{font-size:1.74rem;top:6.7rem}
+  .resurrections{font-size:1.35rem;top:8.3rem}
+  .stats{gap:1.25rem;font-size:1.2rem}
+  .trail{gap:2rem}
+  .trail i{width:3.35rem;font-size:1.7rem}
+  .trail .sprite{width:2.6rem}
+  .duoList{font-size:1.36rem}
+  #stage[data-mode=choice] .frame,#stage[data-mode=shop] .frame,.frame.prizes{gap:.93rem}
+}
+@media(max-height:380px){
+  .frame.prizes .card .reward{width:5.1rem}
+  .frame.prizes .card{gap:.44rem}
+  .frame.prizes .note,.frame.prizes .pair{font-size:1.4rem}
+  .frame.prizes .card h3{font-size:2.15rem}
+  .frame.prizes .prize{gap:1rem}
+  .fox .foxArt{width:6.2rem}
+}
+
