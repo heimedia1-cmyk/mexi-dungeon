@@ -358,8 +358,8 @@ function makeHud(){
 function refreshHud(){
   const f=battle,p=f.p;
   if(touch){
-    hud.classList.toggle('nearSkills',p.x>924&&p.y>406);
-    hud.classList.toggle('nearStick',p.x<339&&p.y>437);
+    hud.classList.toggle('nearSkills',p.x>885&&p.y>362);
+    hud.classList.toggle('nearStick',p.x<349&&p.y>402);
   }
   byId('hp').style.width=100*p.hp/f.cap+'%';
   byId('power').style.width=p.rage+'%';
@@ -494,6 +494,12 @@ board.onpointerdown=e=>{
     movePointer(e);
   }else{press.add('atk');pointers.set(e.pointerId,'atk')}
 };
+// A böngésző a második egérgombhoz nem mindig küld új pointerdown eseményt.
+board.addEventListener('mousedown',e=>{
+  if(mode!=='battle'||demoPhone)return;
+  if(e.button===2&&e.buttons&1)press.add('bark');
+  if(e.button===1&&e.buttons&1)press.add('dash');
+});
 window.addEventListener('pointermove',movePointer);
 for(const event of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(event,upPointer);
 const bindings={Space:'dash',ShiftLeft:'dash',KeyJ:'atk',KeyK:'bark',KeyE:'bark',KeyL:'ult',KeyQ:'ult'};

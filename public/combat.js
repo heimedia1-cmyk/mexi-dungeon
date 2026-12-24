@@ -79,10 +79,10 @@ class Battle{
     }
     if(this.totems){
       this.maxWave=1;
-      for(const [x,y] of [[292,465],[640,249],[995,465]]){
+      for(const [x,y] of [[333,428],[640,276],[901,413]]){
         const e=this.spawn(8,{x,y});
         e.idol=true;e.kind='idol';e.rad=40;e.speed=0;
-        e.hp=e.max=Math.round(e.max*1.95);e.cd=.75+e.i*.78;
+        e.hp=e.max=Math.round(e.max*2.52);e.cd=.75+e.i*.78;
       }
     }
     if(r.road!=='boss'&&!this.totems){
@@ -99,7 +99,20 @@ class Battle{
   nextToy(){
     const id=this.delivered%3;
     const side=this.delivered%2===0?-1:1;
-    this.toy={id,x:640+side*(322+this.rnd()*136),y:this.rnd()>.5?250+77*this.rnd():484+this.rnd()*64};
+    // A két alsó sarokban vannak az érintőgombok. A felső íven több a hely.
+    const inset=this.rnd()<.42;
+    const dx=inset?203+this.rnd()*40:321+this.rnd()*115;
+    this.toy={id,x:640+side*dx,y:inset?509+this.rnd()*65:251+this.rnd()*100};
+  }
+  pawPoint(){
+    const choices=[];
+    for(const [x,y] of [[263,323],[467,255],[640,362],[804,274],[1020,312],[393,501],[605,553],[841,520]]){
+      const o={x,y};
+      if(this.props.every(a=>!a.solid||!near(o,a,87)))choices.push(o);
+    }
+    const far=choices.filter(o=>!near(o,this.p,292));
+    const pool=far.length?far:choices;
+    return pool[Math.floor(this.rnd()*pool.length)]||{x:640,y:421};
   }
   retrieve(dt){
     const p=this.p;
@@ -113,9 +126,9 @@ class Battle{
         return true;
       }
       this.nextToy();
-    }else if(!this.carry&&near(p,this.toy,55)){
+    }else if(!this.carry&&near(p,this.toy,65)){
       this.carry=true;this.sound('bark',.39,1.26);this.fxAt('ring',this.toy,.33,'#89ffde',82);
-      this.p.dashCD=0;
+      p.dashCD=0;p.dash=0;p.queueDash=0;p.releaseDash=true;
     }
     this.hazardTime-=dt;this.enemyTime-=dt;
     if(this.hazardTime<0){
@@ -133,9 +146,10 @@ class Battle{
   inDanger(){
     const p=this.p;
     if(this.traps.some(t=>t.life<=.215&&near(p,t,t.rad)&&(t.mode!=='curse'||!near(p,t,t.rad*.53))))return true;
-    if(this.shots.some(s=>!s.friend&&lineGap(p,s,polar(s,s.a,s.v*.20))<p.rad+s.rad))return true;
+    if(this.shots.some(s=>!s.friend&&lineGap(p,s,polar(s,s.a,s.v*Math.min(s.t,.20)))<p.rad+s.rad&&
+      !this.props.some(o=>o.solid&&lineGap(o,s,p)<o.rad+s.rad*.6)))return true;
     return this.foes.some(e=>{
-      if(e.hp<=0||e.stun>0||e.spawn>0)return false;
+      if(e.hp<=0||e.stun>0||e.spawn>0||e.knock>0)return false;
       if(e.rush>0)return lineGap(p,e,polar(e,e.a,785*Math.min(.2,e.rush)))<e.rad+p.rad+11;
       if(e.wind<=0||e.wind>.215)return false;
       if(e.atk==='swoop'||e.atk==='rush')return lineGap(p,e,polar(e,e.a,785*(.23-e.wind)))<e.rad+p.rad+11;
@@ -343,7 +357,13 @@ class Battle{
     const len=Math.hypot(input.x,input.y);
     p.run=len>.08?1:0;
     if(p.run){p.dx=input.x/len;p.dy=input.y/len;if(Math.abs(p.dx)>.1&&p.swing<=0)p.face=Math.sign(p.dx)}
-    if(input.dash&&p.dashCD<=0){
+    // A rövid érintés megmarad, ha közvetlenül az újratöltés vége előtt érkezik.
+    if(!input.dash)p.releaseDash=false;
+    p.queueDash=(input.dash&&!p.releaseDash) ? .115 : Math.max(0,(p.queueDash||0)-dt);
+    p.queueBark=input.bark ? .115 : Math.max(0,(p.queueBark||0)-dt);
+    p.queueHit=input.atk ? .12 : Math.max(0,(p.queueHit||0)-dt);
+    if(p.queueDash>0&&p.dashCD<=0){
+      p.queueDash=0;
       if(p.inv<=0&&this.inDanger())this.perfect();
       p.dashCD=this.dashTime;p.dash=.165;p.inv=Math.max(p.inv,.29);p.ax=p.dx;p.ay=p.dy;p.touched=new Set();
       this.sound('dash',.8,.85);this.fxAt('ring',p,.25,'#79ffed',71);
@@ -377,15 +397,16 @@ class Battle{
           nearest=direct||nearest;
         }else if(nearest&&dist(p,nearest)>this.w[4]+nearest.rad)nearest=pool.find(e=>near(p,e,this.w[4]+e.rad))||nearest;
       }
-      if((input.atk||(this.m.settings.auto&&nearest&&near(p,nearest,this.w[4]+nearest.rad)))&&p.cd<=0){
+      if((p.queueHit>0||(this.m.settings.auto&&nearest&&near(p,nearest,this.w[4]+nearest.rad)))&&p.cd<=0){
         if(!nearest||!near(p,nearest,this.w[4]+(nearest?.rad||0))){
           const prop=this.props.find(o=>!o.solid&&near(p,o,134));if(prop)nearest=prop;
           else if(input.aim)nearest=input.aim;
         }
-        this.attack(nearest);
+        p.queueHit=0;this.attack(nearest);
       }
     }
-    if(input.bark&&p.barkCD<=0){
+    if(p.queueBark>0&&p.barkCD<=0){
+      p.queueBark=0;
       p.barkCD=this.barkTime;this.sound('bark',.48,.93);this.rumble(7);
       const bark=(at,echo)=>{
         const col=b.cold?'#78f5ff':'#ffdc75';
@@ -655,7 +676,7 @@ class Battle{
       if((this.enemyTime-=dt)<=0){this.enemyTime=3.45;if(this.foes.length<8)this.addWave()}
       this.countdown-=dt;
       if(!this.paw&&this.t>this.nextPaw&&this.paws<3){
-        this.paw=this.point();
+        this.paw=this.pawPoint();
       }
       if(this.paw&&near(this.paw,this.p,60)){
         this.countdown-=5;this.paws++;this.nextPaw=this.t+4;

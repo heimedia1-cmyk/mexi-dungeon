@@ -252,3 +252,26 @@ test('Öt áldáspár, a keringő penge pajzzsal lövedéket hárít',()=>{
   assert.equal(f.shots.length,0);
 });
 
+
+test('A feladatok tárgyait nem takarják az alsó érintőgombok',()=>{
+  const {f}=fixture('race',1);
+  const safe=q=>q.y<370||(q.x>344&&q.x<890);
+  for(let i=0;i<200;i++){
+    f.delivered=i;f.nextToy();assert.ok(safe(f.toy));
+    f.p={...f.p,...f.toy};assert.ok(safe(f.pawPoint()));
+  }
+});
+test('Az újratöltés előtti rövid kitérést megjegyzi, a régi érintést elengedi',()=>{
+  for(const [cd,triggered] of [[.06,true],[.58,false]]){
+    const {f}=fixture('plain',1);
+    f.p.dashCD=cd;
+    f.hero(1/90,{...empty,dash:true});
+    for(let i=0;i<8;i++)f.hero(1/90,empty);
+    assert.equal(f.p.dash>0,triggered);
+    if(!triggered){
+      for(let i=0;i<45;i++)f.hero(1/90,empty);
+      assert.equal(f.p.dash,0);
+    }
+  }
+
+});
