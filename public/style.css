@@ -261,3 +261,22 @@ footer,.prize,.summary{display:flex;align-items:center;justify-content:center;ga
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
+.ult:not(.ready) .cool{background:conic-gradient(#02090c99 var(--time),#06152440 0);font-size:1.39rem;align-items:flex-end;padding-bottom:18%;text-shadow:1px 1px 2px #111,0 1px 3px #000,-1px -1px 2px #000}
+.ult:not(.ready) .sprite{transform:translateY(-13%) scale(.78)}
+.touch .ult:not(.ready) .cool{font-size:1.8rem;padding-bottom:11%}
+.textbtn.chosen{color:#92efdf;border-color:#92efdf}
+.touch .skills,.touch #joystick{transition:opacity .16s}
+.touch #hud.nearSkills .skills,.touch #hud.nearStick #joystick{opacity:.42}
+.touch .life b{font-size:1.5rem}
+@media (max-width:980px){
+  .touch .menu{gap:.65rem}
+  .touch .entry{min-height:4.65rem}
+  .touch .keyhelp{min-height:4rem;font-size:1.57rem}
+  .touch .progress{font-size:1.2rem}
+  .touch .cards.looks{margin:.36rem 0}
+  .touch .look .figure{width:12rem}
+  .touch .btn,.touch .textbtn{min-height:4.6rem}
+}
+@media (max-aspect-ratio:3/2) and (orientation:landscape){
+  #stage[data-mode=home]{background:linear-gradient(180deg,#07141a,#010609 8%,#ad8746 8.86%,#020a0a 9%,#020a0a 91%,#ad8746 91.14%,#010609 92%,#07141a)}
+}

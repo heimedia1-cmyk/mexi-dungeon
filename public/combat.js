@@ -37,7 +37,7 @@ const obstacles=[
 ];
 class Battle{
   constructor(meta,r,sound=()=>{}){
-    this.m=meta;this.r=r;this.rnd=rng(r.seed);this.sound=sound;
+    this.m=meta;this.r=r;this.extra=r.extra;this.saved=r.saved;this.rnd=rng(r.seed);this.sound=sound;
     this.zone=realmOf(r.floor);this.local=roomOf(r.floor);this.b=r.boons;
     const z=this.zone,b=this.b;
     this.cap=maxLife(meta,r);this.t=0;this.kills=0;this.money=0;this.shake=0;this.hits=0;this.red=0;
@@ -49,6 +49,11 @@ class Battle{
       swing:0,combo:0,dx:1,dy:0,dash:0,dashCD:0,barkCD:0,cd:0,run:0,anim:0,aim:0,comboTime:0};
     this.dashTime=.95*(1-.10*(b.haste||0));this.barkTime=4.8*(1-.06*meta.talents[2]);
     this.maxWave=r.road==='boss'?1:r.road==='defense'?Infinity:r.floor===1?1:((this.local>5||z>2?3:2)+(this.local===8?1:0));
+    this.terrainTime=3.35;this.ice=[];this.glide={x:0,y:0};
+    if(z===3){
+      const offset=this.rnd()*88;
+      this.ice=[{x:398+offset,y:429,rad:102},{x:882-offset,y:350,rad:99}];
+    }
     this.wave=0;this.next=0;this.pattern=0;this.count=0;
     if(r.road!=='boss'){
       let layout=obstacles[r.floor===1?0:Math.floor(this.rnd()*obstacles.length)];
@@ -135,8 +140,8 @@ class Battle{
     p.hp=Math.max(0,p.hp-n);this.hits++;p.inv=.76;this.red=n?.38:.12;
     this.rumble(6);this.sound('blow',.7,.74);this.burst(p,n?'#ff3e42':'#80faff');
     this.number(p,n?'−'+n:'Pajzs',n?'#ff8b89':'#8cfcff',true);this.charge(6);
-    if(!p.hp&&(this.r.extra>0||(this.m.talents[4]&&!this.r.saved))){
-      if(this.r.extra)this.r.extra--;else this.r.saved=true;
+    if(!p.hp&&(this.extra>0||(this.m.talents[4]&&!this.saved))){
+      if(this.extra)this.extra--;else this.saved=true;
       p.hp=Math.ceil(this.cap*.47);p.inv=2;this.fxAt('ring',p,.8,'#ffe491',209);this.number(p,'Még egy élet!','#ffde87',true);
     }
   }
@@ -230,7 +235,10 @@ class Battle{
       if(b.rush)for(const e of this.foes)if(near(e,p,72)&&!p.touched.has(e)){p.touched.add(e);this.hit(e,32*b.rush,'#81ffff')}
     }else{
       const s=288*(1+.08*(b.haste||0))*(p.swing>0?.81:1)*dt*Math.min(1,len);
-      if(p.run)this.move(p,p.dx*s,p.dy*s);
+      const slip=this.ice.some(o=>near(p,o,o.rad));
+      const m=slip?.046:1;
+      this.glide.x+=(p.dx*s-this.glide.x)*m;this.glide.y+=(p.dy*s-this.glide.y)*m;
+      if(p.run||slip)this.move(p,this.glide.x,this.glide.y);
       const pool=this.foes.filter(e=>e.hp>0&&e.spawn<=0);
       const score=e=>dist(p,e)-(input.aim&&near(e,input.aim,74)?(this.weapon===2?500:60):0);
       let nearest=pool.sort((a,b)=>score(a)-score(b))[0];
@@ -399,7 +407,9 @@ class Battle{
     this.shots=this.shots.filter(q=>q.t>0);
     for(const t of this.traps){
       t.life-=dt;if(t.life>0)continue;
-      if(near(this.p,t,t.rad))this.hurt(t.n);
+      const inside=dist(this.p,t);
+      if(inside<t.rad&&(t.mode!=='curse'||inside>t.rad*.53))this.hurt(t.n);
+      if(t.mode==='lava')for(const e of this.foes)if(near(e,t,t.rad+e.rad*.3))this.hit(e,85,'#ffb654');
       if(t.mode==='bolt'){
         for(const e of this.foes)if(near(e,t,t.rad+e.rad))this.hit(e,82+this.zone*35,'#9bfeff');
         this.fxAt('bolt',{x:t.x+28,y:-45},.33,'#c598ff',8,{tx:t.x,ty:t.y});
@@ -408,9 +418,28 @@ class Battle{
     }
     this.traps=this.traps.filter(t=>t.life>0);
     this.drops=this.drops.filter(o=>{
-      o.t-=dt;if(near(o,this.p,64)&&this.p.hp<this.cap){this.heal(14);this.sound('pickup',.29);return false}
+      o.t-=dt;if(near(o,this.p,64)&&this.p.hp<this.cap){this.heal(o.lily?22:14);this.sound('pickup',.29);return false}
       return o.t>0
     });
+  }
+  terrain(dt){
+    if(!this.zone||this.zone===3)return;
+    this.terrainTime-=dt;if(this.terrainTime>0)return;
+    const p=this.p,z=this.zone;
+    this.terrainTime=z===1?6.6:z===4?4.7:5.35;
+    if(z===1){
+      let pt=this.point();this.drops.push({...pt,t:5.7,id:8,lily:true});
+      this.danger(p,90,1.08,14,'roots');
+    }else if(z===2){
+      const x=clamp(p.x,270,1010);
+      for(let j=0;j<5;j++)this.danger({x,y:220+j*95},57,1.06+j*.155,16,'lava');
+    }else if(z===4){
+      const a=this.rnd()*TAU;
+      for(let i=0;i<4;i++)this.danger(i?polar(p,a+i*TAU/3,154):p,77,1.05+i*.09,15,'bolt');
+    }else if(z===5){
+      const q=bound(polar(p,this.rnd()*TAU,107));
+      this.danger(q,164,1.45,22,'curse');
+    }
   }
   update(dt,input){
     if(this.finished)return;
@@ -422,7 +451,7 @@ class Battle{
     this.after=this.after.filter(s=>{s.wait-=dt;if(s.wait<=0){s.fn();return false}return true});
     this.hero(dt,input);
     for(const e of this.foes)if(e.hp>0)this.enemy(e,dt);
-    this.projectiles(dt);
+    this.terrain(dt);this.projectiles(dt);
     this.props=this.props.filter(o=>o.solid||o.hp>0);
     this.foes=this.foes.filter(e=>e.hp>0);
     if(this.p.hp<=0){this.finished='lost';return}

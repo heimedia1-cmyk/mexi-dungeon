@@ -5,7 +5,7 @@ const STORAGE='mexes.six-seals.v1'+(demoPhone?'.preview':'');
 let meta=initial(),canSave=true;
 try{const old=JSON.parse(localStorage.getItem(STORAGE));if(old?.version===1)meta=old}catch{canSave=false}
 const touch=demoPhone||matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
-let mode='home',returnTo='home',battle=null,menuTab=0,selected=0,toastTimer,artWait=0,awaitingTap=false;
+let mode='home',returnTo='home',battle=null,menuTab=0,selected=0,toastTimer,artWait=0,skinPage=0;
 const held=new Set(),press=new Set(),pointers=new Map();
 let stick=null,mouse=null,joy={x:0,y:0};
 stage.classList.toggle('touch',touch);
@@ -52,6 +52,7 @@ const paths={
 };
 const svg=n=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="'+(n==='paw'||n==='play'||n==='pause'?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[n]+'"/></svg>';
 function sprite(k,i,c=''){
+  if(k==='heroes'&&i>=16){k='extra';i-=16}
   const [col,row]=grids[k];
   return '<span class="sprite '+c+'" style="background-image:url(art/'+k+'.webp);background-size:'+col*100+'% '+row*100+'%;background-position:'+(i%col*100/(col-1))+'% '+Math.floor(i/col)*100/(row-1)+'%"></span>';
 }
@@ -71,7 +72,7 @@ const two=(left,right)=>'<div class="two"><div class="drawing">'+left+'</div><di
 const timeString=t=>Math.floor(t/60)+' perc '+Math.floor(t%60)+' mp';
 function clearControls(){
   held.clear();press.clear();pointers.clear();mouse=null;stick=null;joy={x:0,y:0};
-  const nub=byId('nub');if(nub)nub.style.transform='';document.querySelectorAll('.down').forEach(el=>el.classList.remove('down'));
+  byId('joystick')?.removeAttribute('style');const nub=byId('nub');if(nub)nub.style.transform='';document.querySelectorAll('.down').forEach(el=>el.classList.remove('down'));
 }
 function tools(){
   const muted=!meta.settings.sound&&!meta.settings.music;
@@ -107,7 +108,7 @@ function home(){
 function help(){
   const row=(text,name,desc)=>'<li><kbd>'+text+'</kbd><span><b>'+name+'</b>'+desc+'</span></li>';
   const list=row(touch?'Bal kar':'W A S D','Mozgás','A nyilak is működnek.')+
-    row(touch?'Kard':'Bal klikk / J','Támadás','Nyomva tartva hármas kombó. Célzás a legközelebbi ellenfélre.')+
+    row(touch?'Fegyver':'Bal klikk / J','Támadás','Nyomva tartva hármas kombó. Célzás a legközelebbi ellenfélre.')+
     row(touch?'Csizma':'Szóköz','Kitérés','Az irányodba ugorhatsz, rövid ideig sérthetetlenül.')+
     row(touch?'Mancs':'Jobb klikk / K','Hangrobbanás','Ellöki a közeli ellenfeleket és semlegesíti a lövedékeket.')+
     row(touch?'Villám':'Q / L','Villámvihar','Ha a sárga sáv megtelt, három villámcsapás ér minden ellenfelet.')+
@@ -124,11 +125,12 @@ function journal(){
 }
 function looks(){
   const cards=costumes.map(([name,req,t],i)=>{
+    if(Math.floor(i/4)!==skinPage)return '';
     const unlocked=meta.best>=req,active=meta.skin===i;
     return btn('skin-'+i,sprite('heroes',i*4,'figure')+'<h3>'+name+'</h3>'+note(active?'Kiválasztva':unlocked?'Felveszem':t)+'<i>'+svg(active?'check':unlocked?'paw':'lock')+'</i>',
       'card look '+(active?'active':!unlocked?'locked':''),unlocked?'':'disabled');
   }).join('');
-  view('looks',frame(heading('Mexi ruhatára','Skinek')+'<div class="cards looks">'+cards+'</div>'+note('A jelmezek csak a megjelenést változtatják meg. A megszerzett skinek minden kalandban megmaradnak.')+actions(ribbon('back','Vissza'))));
+  view('looks',frame(heading('Mexi ruhatára &nbsp; ◆ &nbsp; '+(skinPage+1)+' / 2','Skinek')+'<div class="cards looks">'+cards+'</div>'+actions(btn('page-0','Alap és ünnepi','textbtn '+(skinPage===0?'chosen':''))+ribbon('back','Vissza')+btn('page-1','Különleges','textbtn '+(skinPage===1?'chosen':'')))));
 }
 function upgradeInfo(){
   const i=selected,w=weapons[i],p=perks[i],lvl=menuTab?meta.talents[i]:meta.levels[i];
@@ -165,7 +167,7 @@ function buy(){
 function intro(){
   const r=meta.run,z=realmOf(r.floor),zone=realms[z];
   let info=heading(roman[z]+'. birodalom &nbsp; ◆ &nbsp; '+r.floor+'. terem',zone[0])+
-    '<p>'+zone[4]+'</p>'+note(z?'A pecsét megtört. Vereség után innen folytatod.':touch?'Mozogj a bal karral. Tartsd nyomva a fegyvert, a csizmával pedig térj ki!':'Mozgás WASD-vel. Tartsd nyomva a bal egérgombot, a szóközzel pedig térj ki!')+
+    '<p>'+zone[4]+'</p>'+note(z?realmRules[z]+' Vereség után innen folytatod.':touch?'Mozogj a bal karral. Tartsd nyomva a fegyvert, a csizmával pedig térj ki!':'Mozgás WASD-vel. Tartsd nyomva a bal egérgombot, a szóközzel pedig térj ki!')+
     actions(ribbon('go','Csatába!')+btn('help','Irányítás','textbtn'));
   view('intro',frame(two(sprite('heroes',meta.skin*4+3,'heroart'),info),'storyframe'));
 }
@@ -180,7 +182,7 @@ function narrative(){
 function loot(){
   const r=meta.run,rr=r.rewards,bonus=r.stage==='bonus';
   const picks=options(r).map(k=>{
-    const a=gifts[k],level=r.boons[k]||0,extra=!bonus&&r.road==='pack'?2:1;
+    const a=gifts[k],level=r.boons[k]||0,extra=Math.min(a[3]-level,!bonus&&r.road==='pack'?2:1);
     return btn('bless-'+k,item(a[0],'reward')+label(level?level+'. → '+Math.min(level+extra,a[3])+'. szint':extra>1?'Dupla áldás':'Új áldás')+'<h3>'+a[1]+'</h3>'+note(a[2]),'card gift');
   }).join('');
   let result=bonus?'Az árus ajándéka':r.floor+'. terem &nbsp; ◆ &nbsp; '+(rr.flawless?'Hibátlan győzelem':'Győzelem');
@@ -197,17 +199,25 @@ function choice(){
   view('choice',frame(heading((r.floor+1)+'. terem &nbsp; ◆ &nbsp; '+realms[z][0],list.length>1?'Merre tovább?':roads[list[0]][0])+
     '<div class="cards">'+html+'</div>'+actions((visit?ribbon('shop','Vándorárus'):'')+coin(r.coins)+gem(meta.bank)+btn('forge','Fegyvertár','textbtn')+btn('looks','Skinek','textbtn'))));
 }
+function tale(){
+  const r=meta.run,t=tales[realmOf(r.floor)];
+  const buttons=[0,1].map(i=>{
+    const j=i*3+2,k=t[8+i]==='storm'?'power':t[8+i],full=gifts[k]&&r.boons[k]>=gifts[k][3];
+    return btn('tale-'+i,item(t[j],'reward')+'<h3>'+t[j+1]+'</h3>'+note(full?(k==='power'?'Teljes vihartöltés és ':'')+'+30 kristály':t[j+2]),'card gift');
+  });
+  view('tale',frame(heading('Útközben &nbsp; ◆ &nbsp; '+realms[realmOf(r.floor)][0],t[0])+note(t[1])+'<div class="cards">'+buttons.join('')+'</div>'));
+}
 function shop(){
   let r=meta.run;
   const cards=market.map(([id,n,d,c],i)=>{
-    const sold=r.bought?.includes(i),full=(i===0&&r.hp===maxLife(meta,r));
-    return btn('trade-'+i,item(id,'reward')+'<h3>'+n+'</h3>'+note(d)+'<strong>'+(sold?'Elkelt':full?'Teljes élet':coin(c))+'</strong>','card gift',sold||full||c>r.coins?'disabled':'');
+    const sold=r.bought?.includes(i),full=(i===0&&r.hp===maxLife(meta,r))||(i===2&&!options(r).length);
+    return btn('trade-'+i,item(id,'reward')+'<h3>'+n+'</h3>'+note(d)+'<strong>'+(sold?'Elkelt':full?(i===0?'Teljes élet':'Minden áldás megvan'):coin(c))+'</strong>','card gift',sold||full||c>r.coins?'disabled':'');
   }).join('');
   view('shop',frame(heading('Pihenő &nbsp; ◆ &nbsp; '+r.hp+' / '+maxLife(meta,r)+' élet','Vándorárus')+'<div class="cards market">'+cards+'</div>'+actions(coin(r.coins)+gem(meta.bank)+ribbon('leave','A kapuhoz'))));
 }
 function trade(i){
   const r=meta.run;r.bought??=[];
-  if(r.bought.includes(i)||r.coins<market[i][3])return;
+  if(r.bought.includes(i)||r.coins<market[i][3]||(i===2&&!options(r).length))return;
   r.bought.push(i);r.coins-=market[i][3];sound('pickup');
   if(i===0)r.hp=Math.min(maxLife(meta,r),r.hp+50);
   if(i===1)meta.bank+=15;
@@ -227,7 +237,7 @@ function pause(){
   view('pause',frame(heading(r.floor+'. terem &nbsp; ◆ &nbsp; '+realms[realmOf(r.floor)][0],'Szünet')+
     '<div class="summary">'+item(meta.weapon)+weapons[meta.weapon][0]+coin(r.coins)+gem(meta.bank)+'</div>'+
     '<div class="blessings">'+(Object.entries(r.boons).map(([k,l])=>'<span title="'+gifts[k][2]+'">'+item(gifts[k][0])+gifts[k][1]+' '+l+'</span>').join('')||'A terem végén választhatsz áldást.')+'</div>'+
-    note('A főmenüből a jelenlegi terem elejétől folytathatod.')+actions(ribbon('resume','Folytatás')+btn('help','Irányítás','textbtn')+btn('settings','Beállítások','textbtn')+btn('home','Főmenü','textbtn')),'pause'));
+    note(realmRules[realmOf(r.floor)])+note('A főmenüből a jelenlegi terem elejétől folytathatod.')+actions(ribbon('resume','Folytatás')+btn('help','Irányítás','textbtn')+btn('settings','Beállítások','textbtn')+btn('home','Főmenü','textbtn')),'pause'));
 }
 function resumeStage(){
   const r=meta.run;
@@ -237,6 +247,7 @@ function resumeStage(){
     case 'ready':return startBattle();
     case 'lost':return lost();
     case 'shop':return shop();
+    case 'tale':return tale();
     case 'story':return narrative();
     case 'choice':return choice();
     default:return loot();
@@ -250,10 +261,11 @@ function goBack(){
 function startBattle(){
   const r=meta.run;r.stage='ready';save();
   const im=texture('arena'+realmOf(r.floor));
-  if(![im,art.fiends,art.heroes,art.props,art.items,art.bosses].every(ready)){
+  const needed=[im,art.fiends,meta.skin<4?art.heroes:texture('extra'),art.props,art.items,art.bosses];
+  if(!needed.every(ready)){
     const id=++artWait;
     view('load','<h2>A kapu megnyílik…</h2>');
-    Promise.all([im,art.fiends,art.heroes,art.props,art.items,art.bosses].map(x=>x.decode())).then(()=>{
+    Promise.all(needed.map(x=>x.decode())).then(()=>{
       if(id===artWait)startBattle();
     }).catch(()=>{
       if(id!==artWait)return;
@@ -289,6 +301,10 @@ function makeHud(){
 }
 function refreshHud(){
   const f=battle,p=f.p;
+  if(touch){
+    hud.classList.toggle('nearSkills',p.x>924&&p.y>406);
+    hud.classList.toggle('nearStick',p.x<339&&p.y>437);
+  }
   byId('hp').style.width=100*p.hp/f.cap+'%';
   byId('power').style.width=p.rage+'%';
   byId('hpval').textContent=Math.ceil(p.hp)+' / '+f.cap+(p.shield>0?'  +'+Math.round(p.shield):'');
@@ -326,7 +342,8 @@ function action(cmd){
     case 'show':selected=i;forge();break;
     case 'equip':if(meta.levels[selected])meta.weapon=selected;save();forge();break;
     case 'buy':buy();break;
-    case 'looks':returnTo=mode;looks();break;
+    case 'looks':returnTo=mode;skinPage=Math.floor(meta.skin/4);looks();break;
+    case 'page':skinPage=i;looks();break;
     case 'skin':if(meta.best>=costumes[i][1]){meta.skin=i;save();sound('bark',.31);looks()}break;
     case 'start':
       if(!r){meta.run=startRun(meta);meta.checkpoint=null;save()}
@@ -343,11 +360,12 @@ function action(cmd){
       break;
     case 'rest':case 'bless':
       if(a==='bless')gain(meta,r,k);
-      r.stage=r.stage==='bonus'||[3,6,9].includes(roomOf(r.floor))?'shop':'choice';
+      r.stage=r.stage==='bonus'||[3,6,9].includes(roomOf(r.floor))?'shop':roomOf(r.floor)===4?'tale':'choice';
       sound('pickup',.43);save();resumeStage();break;
     case 'shop':r.stage='shop';save();shop();break;
     case 'leave':r.stage='choice';save();choice();break;
     case 'trade':trade(i);break;
+    case 'tale':taleReward(meta,r,i);r.stage='choice';save();choice();break;
     case 'road':enter(meta,r,k);save();resumeStage();break;
   }
 }
@@ -408,7 +426,7 @@ window.addEventListener('keydown',e=>{
   }
   if(mode!=='battle'){
     if(e.code==='Enter'&&!e.target.closest('button'))screenUI.querySelector('.ribbon:not([disabled]),.gift:not([disabled])')?.click();
-    if(['Digit1','Digit2','Digit3'].includes(e.code)&&['choice','loot','bonus'].includes(mode))screenUI.querySelectorAll('.gift')[Number(e.key)-1]?.click();
+    if(['Digit1','Digit2','Digit3'].includes(e.code)&&['choice','loot','bonus','tale'].includes(mode))screenUI.querySelectorAll('.gift')[Number(e.key)-1]?.click();
     return;
   }
   if(bindings[e.code]||e.code.startsWith('Arrow'))e.preventDefault();
@@ -431,7 +449,7 @@ window.addEventListener('blur',autoPause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)autoPause();syncMusic()});
 function size(){
   resizeBoard();if(innerHeight>innerWidth)autoPause();
-  if(mode==='battle')paint(battle);
+  if(mode==='battle'||(stage.classList.contains('onfield')&&battle))paint(battle);
 }
 window.addEventListener('resize',size);
 let last=performance.now(),accum=0,lastHud=0,lastDraw=0;

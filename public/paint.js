@@ -7,13 +7,14 @@ function texture(key){
 }
 ['cover','heroes','items','arena0','fiends','props','bosses'].forEach(texture);
 const board=byId('board'),ctx=board.getContext('2d',{alpha:true});
-const grids={items:[4,4],fiends:[4,4],heroes:[4,4],props:[4,3],bosses:[3,2]};
+const grids={extra:[4,4],items:[4,4],fiends:[4,4],heroes:[4,4],props:[4,3],bosses:[3,2]};
 const ready=im=>im&&im.complete&&im.naturalWidth;
 function resizeBoard(){
-  const target=clamp(Math.round(board.clientWidth*Math.min(devicePixelRatio,2)),880,1920);
+  const target=clamp(Math.round(board.clientWidth*Math.min(devicePixelRatio,1.8)),880,stage.classList.contains('touch')?1440:1800);
   if(board.width!==target){board.width=target;board.height=Math.round(target*9/16);ctx.setTransform(board.width/1280,0,0,board.height/720,0,0)}
 }
 function drawSprite(key,i,x,y,w,h=w,flip=false,turn=0){
+  if(key==='heroes'&&i>=16){key='extra';i-=16}
   const img=art[key];if(!ready(img))return;
   const [col,row]=grids[key],sw=img.naturalWidth/col,sh=img.naturalHeight/row;
   const sx=Math.floor(i%col)*sw,sy=Math.floor(i/col)*sh;
@@ -46,7 +47,7 @@ function glow(x,y,r,c,a=.65,squash=1){
   }
   ctx.save();ctx.globalAlpha*=a;ctx.globalCompositeOperation='lighter';ctx.drawImage(halos[c],x-r,y-r*squash,r*2,r*2*squash);ctx.restore();
 }
-const dust=Array.from({length:155},()=>[Math.random(),Math.random(),Math.random(),Math.random()]);
+const dust=Array.from({length:104},()=>[Math.random(),Math.random(),Math.random(),Math.random()]);
 function ambience(t,z,home){
   const col=home?'#ff8b38':realms[z][2],frost=z===3&&!home;
   ctx.save();ctx.globalCompositeOperation='lighter';
@@ -93,6 +94,9 @@ function enemyCue(e){
 }
 function warn(t){
   let k=1-t.life/t.max,r=t.rad,x=t.x,y=t.y;
+  if(t.mode==='curse'){
+    ellipse(x,y,r*.77,r*.77,'','#ef284866',r*.46);ellipse(x,y,r,r,'','#ff635c',3);ellipse(x,y,r*.53,r*.53,'','#ffdbb0',3);ellipse(x,y,r*(.53+k*.47),r*(.53+k*.47),'','#ffb18e',4);return;
+  }
   ellipse(x,y,r,r,'#ff243b30','#ff5748',2);
   ellipse(x,y,r*k,r*k,'#eb27444f','#ffce94',2);
   stroke([[x-12,y],[x+12,y]],'#ffe197',2);stroke([[x,y-12],[x,y+12]],'#ffe197',2);
@@ -140,13 +144,15 @@ function mexi(f){
   glow(x,y+20,77,'#ffce72',.24);
   ctx.save();if(p.inv>0&&f.red>.04&&Math.floor(f.t*20)%2===0)ctx.globalAlpha=.59;
   drawSprite('heroes',f.m.skin*4+fr,x,y,sz,sz,p.face>0);
-  const arm=polar({x,y:y+4},a,sz*.39),up=a+Math.PI*.25;
+  const atMouth=p.swing<=0||Math.abs(Math.cos(a))>.58;
+  const arm=atMouth?{x:x+p.face*sz*.32,y:y-sz*.033}:polar({x,y:y-3},a,sz*.37),up=a+Math.PI*.25;
   ctx.save();ctx.translate(arm.x,arm.y);ctx.rotate(up);
   const ww=w===3?89:w===2?54:w===1||w===5?74:61;
   if(p.swing)glow(18,-18,53,cl,.65);
   drawSprite('items',w,ww*.25,-ww*.25,ww);
   ctx.restore();ctx.restore();
   if(p.shield>0)ellipse(x,y,57,54,'#43bbff10','#83ebffac',2);
+  if(f.m.skin===7)glow(x,y+21,51,'#ab69ff',.23+.07*Math.cos(t*9));
   if(f.m.skin===3&&Math.sin(t*15)>.45)glow(x+20,y+5,36,'#58edff',.74);
   if(p.rage>=100)glow(x,p.y,83,'#ffd844',.54,.36);
   for(const orb of f.orbs||[]){glow(orb.x,orb.y,32,'#59feee');drawSprite('items',1,orb.x,orb.y,34,34,false,t*6)}
@@ -216,10 +222,19 @@ function paint(b){
   const color=realms[z][2];
   glow(640,83,175,color,.3+.13*Math.cos(t*2.3));glow(640,162,200,color,.17,.34);
   ambience(t,z,false);
+  for(const o of b.ice){
+    ellipse(o.x,o.y,o.rad,o.rad,'#70ddff60','#b0e6ffba',2);
+    glow(o.x,o.y,o.rad,'#86d2ff',.51);
+    for(let i=0;i<5;i++){
+      const s=polar(o,i*TAU/5,53);
+      stroke([[s.x-16,s.y+8],[s.x+14,s.y-8]],'#dbfaffaa',3);
+    }
+    drawSprite('items',11,o.x,o.y,40);
+  }
   for(const e of b.foes){shadow(e,e.rad*2.6);if(e.wind>0||e.rush>0)enemyCue(e)}
   for(const h of b.traps)warn(h);
   for(const o of b.fx)if(o.type==='spawn'||o.type==='ghost')effect(o,b);
-  for(const d of b.drops){glow(d.x,d.y,46,'#ff4451',.84);drawSprite('items',d.id,d.x,d.y-13-5*Math.sin(t*5),36)}
+  for(const d of b.drops){if(d.lily){ellipse(d.x,d.y,46,26,'#2ba760bd','#ccff87',2);glow(d.x,d.y,74,'#8be873',.68)}glow(d.x,d.y,46,'#ff4451',.84);drawSprite('items',d.id,d.x,d.y-13-5*Math.sin(t*5),36)}
   shadow(p,99);ellipse(p.x,p.y+2,46,16,'#55ffe019','#89ffed',2);
   const actors=[p,...b.foes,...b.props].sort((a,b)=>a.y-b.y);
   for(const e of actors){if(e===p)mexi(b);else if(e.kind)enemy(e,b);else prop(e,b)}

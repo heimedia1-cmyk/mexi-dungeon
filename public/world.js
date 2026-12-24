@@ -2,11 +2,19 @@
 // A világ és az újrakezdéskor is megmaradó fejlődés
 const realms=[
   ['Az árnyak kapuja','Marcona, a kapuőr','#50ffe1',[0,1,2,4,6], 'Valaki ellopta a hazautat. A lábtörlő helyén most egy kapu tátong. Odabent hat pecsét, egy ismerős papucs illata és legalább száz rossz döntés vár.','A kapuőr a fogai közt rejtegette az első pecsétet. Mellette ott egy darab Máté papucsából. Mexi pontosan tudja, ki rágta meg.'],
-  ['A kósza illatok ligete','Tüske, az erdő szíve','#a2ff77',[5,10,7,3,4], 'A fák Máté hangján hívogatják Mexit. Egyikük azt mondja, fürdés következik. A kutya rögtön tudja, melyik irányba fusson.','Tüske letérdel. A második pecsétbe egy cím van karcolva. A kovács odalent minden elveszett bilétából fegyvert készít.'],
+  ['A kósza illatok ligete','Tüske, az erdő szíve','#a2ff77',[5,10,7,3,4], 'A fák Máté hangján hívogatják Mexit. Az egyik azt mondja, fürdés következik. Mexi rögtön tudja, melyik irányba fusson.','Tüske letérdel. A második pecsétbe egy cím van karcolva. A kovács odalent minden elveszett bilétából fegyvert készít.'],
   ['A perzselő kohó','Kormos, a bilétakovács','#ff9852',[13,12,8,2,7], 'A kohóban több ezer nyakörv csörren egyszerre. Mexi a sajátját is hallja. A kovács már épp kalapácsért nyúl.','A harmadik pecsét kiszabadul az izzó vasból. A bilétára új szó került. „Marad!” Mexi szerencsére sosem volt erős ebben.'],
   ['A dér palotája','Zúzmara, a tél hangja','#81dcff',[9,14,1,11,6], 'A befagyott kapu mögött egy hang sorolja az összes kutya nevét, akit valaha hazavártak. Mexi a sajátjánál ugatni kezd.','A jég megreped. A negyedik pecsét alatt egy fonott póráz fut egyenesen a felhők közé. Valaki a másik végéről megrántja.'],
   ['A mennydörgés orma','Szikrafog, a viharsárkány','#d394ff',[11,15,3,8,12], 'Villámok csapnak a pórázba. Minden dörrenésben ott egy ismerős hang. Ugyanígy zörren a jutalomfalatos zacskó is.','A vihar elül. Az ötödik pecsétben végre feltűnik a tolvaj arca. Az Árnykirály egyedül ül a trónon, kezében egy szakadt teniszlabda.'],
   ['Az elnémult trón','Mordály, az Árnykirály','#ff6861',[15,12,13,6,3,9,14], 'Mordály minden hazavezető ajtót bezárt, hogy soha többé ne maradjon egyedül. Mexi leteszi elé a labdát. A király kardot ránt.','Mexi feltöri az utolsó pecsétet. A kapuk kitárulnak. A király halkan utána szól. „Visszahozod?” Mexi a labdával együtt fordul vissza. Végül ketten lépnek át a lábtörlőn.']
+];
+const realmRules=[
+ 'A pillérek megállítják a nyílvesszőket. Az urnákat érdemes összetörni.',
+ 'A zöld gyógykörök gyógyítanak. A piros tüskék robbanás előtt felizzanak.',
+ 'Kövesd a repedéseket! A kohó tüzes vonalai az ellenfeleknek is fájnak.',
+ 'A kék jégfoltokon csúszik a mancsod. Kitéréssel gyorsan kijuthatsz.',
+ 'A lila villámok az utolsó pillanatban is kikerülhetők. Csalj alájuk ellenfeleket!',
+ 'A trón átka vörös gyűrűkben robban. A kör közepe biztonságos.'
 ];
 const roman=['I','II','III','IV','V','VI'];
 // Név, ár, sebzés, csapások közötti idő, hatótáv, leírás, szín
@@ -22,7 +30,11 @@ const costumes=[
  ['Alap Mexi',0,'Piros sál, fekete pulcsi. Indulhatunk!'],
  ['Karácsonyi Mexi',5,'Tisztítsd meg az 5. termet.'],
  ['Hóember Mexi',40,'Győzd le Zúzmarát a 40. teremben.'],
- ['Villámisten Mexi',50,'Győzd le Szikrafogat az 50. teremben.']
+ ['Villámisten Mexi',50,'Győzd le Szikrafogat az 50. teremben.'],
+ ['Kisbéka Mexi',15,'Tisztítsd meg a 15. termet.'],
+ ['Maffia Mexi',25,'Győzd le a 25. terem bajnokát.'],
+ ['Fáraó Mexi',55,'Tisztítsd meg az 55. termet.'],
+ ['Árnylovag Mexi',60,'Győzd le az Árnykirályt.']
 ];
 const perks=[
  ['Szívós tappancs',8,'+12 maximális életerő',6,16],
@@ -31,6 +43,27 @@ const perks=[
  ['Szerencsehozó',6,'+5 arany minden terem után',5,18],
  ['Őrzőangyal',15,'Egy feltámadás birodalmanként',1,110]
 ];
+const tales=[
+  ['A postás levele','„Kedves Mexi! A csomagod átvehető az alvilágban.” A boríték gyanúsan szalonnaillatú.',6,'Bontsd ki','+65 arany',15,'Őrizd meg','+1 szint az Aranybundára','gold','shell'],
+  ['A békakirály ajánlata','Egy korona úszik a tavon. Alóla egy hang szól. „Ha megvakarsz, megáldalak.”',12,'Vakarás','+1 szint a Szökőszélre',8,'Közös uzsonna','Teljes gyógyulás','haste','full'],
+  ['A titkos kalapács','A kovács raktárában két izzó biléta hever. Mexi pontosan egyet tud a fogai közé venni.',10,'A forró biléta','+1 szint a Parázsfogra',0,'A fényes biléta','+1 szint az Égi pengére','hot','edge'],
+  ['A hóba fagyott csengő','Mexi egy szánra bukkan. A csengő varázslata még működik, de csak egy kívánságot teljesít.',8,'A csengő szava','Egy extra feltámadás',11,'A hó ereje','+1 szint a Dérleheletre','extra','cold'],
+  ['Vihar a tálban','Itt még a vizes tál is szikrázik. A hófehér villámgömb körül kék kristályok keringenek.',9,'Igyál belőle','Teljes vihartöltés és +1 Égi harag',7,'Gyűjtsd össze','+45 kristály','storm','gems'],
+  ['A király utolsó játéka','A trónhoz vezető úton egy megrágott gumicsont hever. A hátuljára valaki két szót karcolt. „Várlak haza.”',1,'Vidd magaddal','+1 szint az Őrző csillagra',8,'Pihenj mellette','Teljes gyógyulás és egy feltámadás','aura','life']
+];
+function taleReward(m,r,id){
+  const k=tales[realmOf(r.floor)][8+id];
+  if(k==='life'||k==='extra')r.extra++;
+  if(k==='life'||k==='full')r.hp=maxLife(m,r);
+  if(k==='gold')r.coins+=65;
+  if(k==='gems')m.bank+=45;
+  if(k==='storm')r.rage=100;
+  const g=k==='storm'?'power':k;
+  if(gifts[g]){
+    if((r.boons[g]||0)<gifts[g][3])gain(m,r,g);
+    else m.bank+=30;
+  }
+}
 const gifts={
  edge:[0,'Égi penge','A fegyvered 14%-kal többet sebez.',7],
  hot:[10,'Parázsfog','A fegyvered 2 másodpercig éget. Másodpercenként +9 sebzés.',4],
@@ -86,7 +119,11 @@ function nextRoads(r){
  if(x===7)return ['defense'];
  return sample(['coin','jewel','blood','storm','pack'].filter(k=>k!==r.road),2,rng(r.seed^81921))
 }
-function options(r){return sample(Object.keys(gifts).filter(k=>(r.boons[k]||0)<gifts[k][3]),3,rng(r.seed^(r.stage==='bonus'?2322:491)))}
+function options(r){
+ const pool=Object.keys(gifts).filter(k=>(r.boons[k]||0)<gifts[k][3]);
+ const supply=r.road==='pack'&&r.stage==='loot'?pool.filter(k=>gifts[k][3]-(r.boons[k]||0)>=2):pool;
+ return sample(supply.length?supply:pool,3,rng(r.seed^(r.stage==='bonus'?2322:491)));
+}
 function gain(m,r,k){
  let n=Math.min(gifts[k][3]-(r.boons[k]||0),r.road==='pack'&&r.stage==='loot'?2:1);
  r.boons[k]=(r.boons[k]||0)+n;
@@ -103,6 +140,7 @@ function enter(m,r,key){
  if(checkpoint){r.stage='intro';r.saved=false;r.hp=maxLife(m,r);m.checkpoint=structuredClone(r)}
 }
 function settle(m,r,fight){
+ r.extra=fight.extra;r.saved=fight.saved;
  const old=m.best, boss=r.road==='boss',flawless=!fight.hits;
  const coins=fight.money+16+5*m.talents[3]+9*(r.boons.fortune||0)+(r.road==='coin'?45:0)+(flawless?10:0);
  const crystal=3+Math.floor(fight.kills/3)+(boss?32:0)+(flawless?2:0)+({jewel:12,duel:15,storm:8}[r.road]||0);
